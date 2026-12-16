@@ -107,7 +107,7 @@ svg text{font-family:Inter,sans-serif}
 .kpi .num{font-size:28px;font-weight:800}
 .kpi small{display:block;font-size:12px;color:var(--mut)}
 .mx td,.mx th{padding:6px 7px}
-.mx td.c{min-width:38px;text-align:center;font-weight:500}
+.mx td.c{min-width:34px;text-align:center;font-weight:500}
 .mx td.off{color:var(--mut);background:repeating-linear-gradient(135deg,#f7f8f7 0 4px,#eef1ef 4px 8px)}
 .mx .stk{position:sticky;background:var(--card);z-index:1}
 .mx tr.sum td{border-top:2px solid var(--ink);font-weight:700;background:#fbfcfb}
@@ -737,7 +737,7 @@ function route() {
   if (!h) h = mine ? 'team-' + mine.no : 'tabelle';
   if (h.startsWith('team-') && !byNo(h.slice(5))) h = 'tabelle';
   nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === h));
-  main.classList.toggle('wide', h === 'geschichte');
+  main.classList.toggle('wide', h === 'geschichte' || h.startsWith('team-'));
   const V = {tabelle: viewTabelle, spieler: viewSpieler, rekorde: viewRekorde, elf: viewElf, vergleich: viewVergleich, race: viewRace, bericht: viewBericht, geschichte: viewGeschichte};
   if (h.startsWith('team-')) viewTeam(+h.slice(5)); else (V[h] || viewTabelle)();
   window.scrollTo(0, 0);
