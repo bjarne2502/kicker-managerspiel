@@ -69,7 +69,8 @@ svg text{font-family:Inter,sans-serif}
 <header>
   <h1 id="title">Managerspiel</h1>
   <select id="season" class="hsel" aria-label="Saison"></select>
-  <span class="st" id="stand"></span>
+  <span class="st">nach dem</span>
+  <select id="mdSel" class="hsel" aria-label="Spieltag"></select>
   <span class="lead" id="lead"></span>
   <span class="seg hs" id="nameSeg" role="group" aria-label="Namen anzeigen"><button data-n="manager" aria-pressed="false">Manager</button><button data-n="team" aria-pressed="true">Teams</button></span>
   <label>Mein Team <select id="mine"></select></label>
@@ -217,8 +218,13 @@ let elfMd, repMd, idealCache, vsA, vsB, wifName;
 const byNo = no => T.find(t => t.no === +no);
 const myPerson = () => ls.get('ms-person');
 const isMine = t => !!mine && t === mine;
-function loadSeason(i) {
-  si = i; S = SEAS[i]; N = S.spieltag; L = N - 1; T = S.teams;
+// Stand nach einem früheren Spieltag: Saison bis dorthin abschneiden
+const cut = (b, md) => ({...b, spieltag: md, ready: false, players: b.players.map(p => ({...p, g: p.g.slice(0, md)})),
+  teams: b.teams.map(t => ({...t, pts: t.pts.slice(0, md), minus: t.minus.slice(0, md),
+    players: t.players.map(p => ({...p, pts: p.pts.slice(0, md), on: p.on.slice(0, md)}))}))});
+function loadSeason(i, md) {
+  const base = SEAS[i]; md = Math.min(md || base.spieltag, base.spieltag);
+  si = i; S = md === base.spieltag ? base : cut(base, md); N = S.spieltag; L = N - 1; T = S.teams;
   if (!S.ready) {   // Gesamtpunkte und Plätze je Spieltag (Punktgleiche teilen sich den Platz)
     T.forEach(t => { let s = 0; t.cum = t.pts.map(p => s += p); t.rk = []; });
     for (let m = 0; m < N; m++) T.forEach(t => t.rk[m] = 1 + T.filter(o => o.cum[m] > t.cum[m]).length);
@@ -255,6 +261,8 @@ const playedAt = (p, m) => p.g[m][0] != null || p.g[m][2] !== 0;
 const mineSel = document.getElementById('mine'), seasonSel = document.getElementById('season');
 seasonSel.innerHTML = SEAS.map((x, i) => `<option value="${i}">${esc(x.saison)}${i === 0 ? ' (läuft)' : ''}</option>`).join('');
 seasonSel.addEventListener('change', () => { loadSeason(+seasonSel.value); chrome(); route(); });
+const mdSel = document.getElementById('mdSel');
+mdSel.addEventListener('change', () => { loadSeason(si, +mdSel.value); chrome(); route(); });
 function buildMine() {
   mineSel.innerHTML = '<option value="">– keins –</option>' + [...T].sort((a, b) => nm(a).localeCompare(nm(b), 'de')).map(t => `<option value="${t.no}">${esc(nm(t))}</option>`).join('');
   mineSel.value = mine ? mine.no : '';
@@ -262,9 +270,10 @@ function buildMine() {
 mineSel.addEventListener('change', () => { const t = byNo(mineSel.value); ls.set('ms-person', t ? persons(t.manager)[0] : ''); mine = t || null; buildNav(); route(); });
 function chrome() {
   seasonSel.value = si;
-  document.getElementById('stand').textContent = si === 0 ? `Stand nach dem ${N}. Spieltag` : 'Endstand';
+  const full = SEAS[si].spieltag, done = si > 0 && N === full;
+  mdSel.innerHTML = Array.from({length: full}, (_, k) => full - k).map(m => `<option value="${m}"${m === N ? ' selected' : ''}>${m}. Spieltag${si > 0 && m === full ? ' (Endstand)' : ''}</option>`).join('');
   const gap = order[0].cum[L] - order[1].cum[L];
-  document.getElementById('lead').textContent = si === 0
+  document.getElementById('lead').textContent = !done
     ? (gap > 0 ? `${nm(order[0])} führt mit ${gap} Pkt. Vorsprung` : `${nm(order[0])} und ${nm(order[1])} punktgleich vorn`)
     : `Meister: ${names(order.filter(t => t.rk[L] === 1))}`;
   buildMine(); buildNav();
@@ -329,7 +338,7 @@ let cleanup = [];
 
 /* ---------- Tabelle ---------- */
 function viewTabelle() {
-  const cw = winners(L), l = lp(L), hasB = T.some(t => t.budget != null);
+  const cw = winners(L), l = lp(L), hasB = N === SEAS[si].spieltag && T.some(t => t.budget != null);
   main.innerHTML = `<div class="tgrid">
   <div class="card"><h3>Tabelle</h3><p class="cap">Zeile anklicken öffnet das Team · Form = Punkte der letzten 5 Spieltage</p>
     <div class="scroll"><table id="tab"><thead><tr><th class="l">Pl.</th><th class="l"></th><th class="l">Team</th><th>${N}. Sp.</th><th>Form</th><th>Gesamt</th>${hasB ? '<th>Budget</th>' : ''}</tr></thead><tbody>
@@ -368,7 +377,7 @@ function viewTeam(no) {
       <div class="kpi"><small>Gesamt</small><span class="num">${t.cum[L]}</span></div>
       <div class="kpi"><small>${N}. Spieltag</small><span class="num">${sg(t.pts[L])}</span></div>
       <div class="kpi"><small>Bester Spieltag</small><span class="num">${top}</span> <span class="small">(${bi + 1}.)</span></div>
-      ${t.budget != null ? `<div class="kpi"><small>Restbudget</small><span class="num">${de(t.budget, 2)}</span> <span class="small">Mio €</span></div>` : ''}
+      ${t.budget != null && N === SEAS[si].spieltag ? `<div class="kpi"><small>Restbudget</small><span class="num">${de(t.budget, 2)}</span> <span class="small">Mio €</span></div>` : ''}
     </div></div>
   <div class="card"><h3>Aufstellung</h3><p class="cap">Punkte je Spieltag · schraffiert = nicht eingesetzt</p>
   <div class="scroll"><table class="mx"><thead><tr><th class="l stk" style="left:0">Pos.</th><th class="l stk" style="left:${W1}px">Spieler</th><th class="l">Verein</th><th>Preis</th>${md.map(m => `<th style="text-align:center">${m + 1}</th>`).join('')}<th>Summe</th></tr></thead><tbody>
