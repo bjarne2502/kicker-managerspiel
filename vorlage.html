@@ -187,6 +187,11 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 #ewt thead th[aria-sort]{color:var(--pitch)}
 #ewt thead th[aria-sort]::after{content:" ↓"}
 #ewt thead th[aria-sort=ascending]::after{content:" ↑"}
+.pn{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.pn a,.pc b a{color:inherit;text-decoration:none}
+.pn a:hover,.pc b a:hover{color:var(--pitch);text-decoration:underline}
+.shirt{flex:none;display:block}
+.pc .shirt{margin:0 auto 2px}
 #rcv{width:100%;max-width:420px;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
 </style>
 
@@ -256,6 +261,33 @@ const lp = m => {
   return {mx, mn, luck: d.filter(x => x.d === mx).map(x => x.t), bad: d.filter(x => x.d === mn).map(x => x.t)};
 };
 const pos = p => p === 'Torhüter' ? 'TW' : p === 'Feldspieler' ? 'FS' : esc(p);
+
+// Trikots in Vereinsfarben: [Brust, Ärmel, Kragen/Akzent, Muster]
+const CLUB = {
+  Augsburg: ['#ffffff', '#ba3733', '#46714d'], Bayern: ['#dc052d', '#dc052d', '#ffffff'], Bielefeld: ['#004e95', '#004e95', '#ffffff'],
+  Bochum: ['#005ca9', '#005ca9', '#ffffff'], Bremen: ['#1d9053', '#1d9053', '#ffffff'], Werder: ['#1d9053', '#1d9053', '#ffffff'],
+  Darmstadt: ['#004e9e', '#004e9e', '#ffffff'], Dortmund: ['#fde100', '#1d1d1b', '#1d1d1b'], 'Düsseldorf': ['#e30613', '#e30613', '#ffffff'],
+  Elversberg: ['#1d1d1b', '#1d1d1b', '#ffffff', 'stripes'], Frankfurt: ['#1d1d1b', '#1d1d1b', '#e1000f'], Freiburg: ['#e2001a', '#1d1d1b', '#ffffff'],
+  'Fürth': ['#009a3e', '#009a3e', '#ffffff'], Gladbach: ['#ffffff', '#ffffff', '#1d9053', 'band'], HSV: ['#ffffff', '#ffffff', '#0a3f86', 'band'],
+  Hannover: ['#00965e', '#1d1d1b', '#ffffff'], Heidenheim: ['#e30613', '#003a79', '#ffffff'], Hertha: ['#005ca9', '#005ca9', '#ffffff', 'stripes'],
+  Hoffenheim: ['#1c63b7', '#1c63b7', '#ffffff'], Holstein: ['#0d3d86', '#0d3d86', '#e30613'], 'Köln': ['#ffffff', '#ffffff', '#ed1c24', 'band'],
+  Leipzig: ['#ffffff', '#ffffff', '#dd0741'], Leverkusen: ['#e32221', '#1d1d1b', '#1d1d1b'], Mainz: ['#c3141e', '#c3141e', '#ffffff'],
+  'Nürnberg': ['#aa1124', '#1d1d1b', '#ffffff'], Paderborn: ['#00519e', '#1d1d1b', '#ffffff'], Pauli: ['#6b4a2c', '#6b4a2c', '#ffffff'],
+  Schalke: ['#004d9d', '#004d9d', '#ffffff'], Stuttgart: ['#ffffff', '#ffffff', '#e32219', 'band'], Union: ['#eb1923', '#eb1923', '#ffffff'],
+  Wolfsburg: ['#65b32e', '#65b32e', '#ffffff'],
+};
+const shirt = (club, ps, size = 22) => {
+  let [b, sl, tr, pat] = CLUB[club] || ['#d5dbd7', '#d5dbd7', '#9aa79f'];
+  if (ps === 'Torhüter') [b, sl, tr, pat] = [tr === '#ffffff' ? '#2b2f2d' : tr, tr === '#ffffff' ? '#2b2f2d' : tr, b, ''];   // Torwart: Farben getauscht
+  const body = 'M10 4L6 6 1 11 5 15 8 13 8 29H24V13L27 15 31 11 26 6 22 4Q16 8 10 4Z';
+  const deco = pat === 'stripes' ? [10.5, 14.5, 18.5].map(x => `<rect x="${x}" y="7" width="2.6" height="22" fill="${tr}"/>`).join('')
+    : pat === 'band' ? `<rect x="8" y="13" width="16" height="4" fill="${tr}"/>` : '';
+  return `<svg class="shirt" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><path d="${body}" fill="${b}" stroke="#14201a" stroke-opacity=".35" stroke-width="1"/>
+<path d="M6 6L1 11 5 15 8 13Z M26 6L31 11 27 15 24 13Z" fill="${sl}"/>${deco}<path d="M10 4Q16 8 22 4" fill="none" stroke="${tr}" stroke-width="2"/></svg>`;
+};
+// Link zum Spielerprofil: Websuche nach dem Kicker-Profil (Achims Liste enthält nur Nachnamen)
+const kick = p => `https://www.google.com/search?q=${encodeURIComponent('kicker.de Spieler ' + String(p.name).replace(/,/g, '') + ' ' + (p.club && p.club !== '-' ? p.club : ''))}`;
+const pname = (p, size) => `<span class="pn">${shirt(p.club, p.pos, size)}<a href="${kick(p)}" target="_blank" rel="noopener" title="${esc(p.name)} bei Kicker suchen">${esc(p.name)}</a></span>`;
 const playedAt = (p, m) => p.g[m][0] != null || p.g[m][2] !== 0;
 
 // Kopf
@@ -382,7 +414,7 @@ function viewTeam(no) {
     </div></div>
   <div class="card"><h3>Aufstellung</h3><p class="cap">Punkte je Spieltag · schraffiert = nicht eingesetzt</p>
   <div class="scroll"><table class="mx"><thead><tr><th class="l stk" style="left:0">Pos.</th><th class="l stk" style="left:${W1}px">Spieler</th><th class="l">Verein</th><th>Preis</th>${md.map(m => `<th style="text-align:center">${m + 1}</th>`).join('')}<th>Summe</th></tr></thead><tbody>
-  ${t.players.map(p => `<tr><td class="l stk small" style="left:0;width:${W1}px">${pos(p.pos)}</td><td class="l stk" style="left:${W1}px;min-width:${W2}px"><b style="font-weight:600">${esc(p.name)}</b></td><td class="l small">${esc(p.club)}</td><td class="small">${de(p.price)}</td>
+  ${t.players.map(p => `<tr><td class="l stk small" style="left:0;width:${W1}px">${pos(p.pos)}</td><td class="l stk" style="left:${W1}px;min-width:${W2}px">${pname(p)}</td><td class="l small">${esc(p.club)}</td><td class="small">${de(p.price)}</td>
     ${md.map(m => p.on[m] || p.pts[m] ? `<td class="c" style="${heat(p.pts[m])}">${p.pts[m]}</td>` : `<td class="c off"></td>`).join('')}<td class="big">${sum(p.pts)}</td></tr>`).join('')}
   ${t.minus.some(v => v) ? `<tr class="minus"><td class="stk" style="left:0"></td><td class="l stk" style="left:${W1}px">Minuspunkte</td><td></td><td></td>${md.map(m => `<td class="c">${t.minus[m] || ''}</td>`).join('')}<td>${sum(t.minus)}</td></tr>` : ''}
   <tr class="sum"><td class="stk" style="left:0"></td><td class="l stk" style="left:${W1}px">Summe</td><td></td><td class="small">${de(sum(t.players.map(p => p.price)))}</td>${md.map(m => `<td class="c">${t.pts[m]}</td>`).join('')}<td class="big">${t.cum[L]}</td></tr>
@@ -401,7 +433,7 @@ function viewTeam(no) {
 const cols = [['name', 'Spieler', 'l'], ['club', 'Verein', 'l'], ['pos', 'Pos.', 'l'], ['price', 'Preis'], ['eins', 'Noten'], ['avg', 'Ø Note'],
   ['tore', 'Tore'], ['pts', 'Punkte'], ['ppm', 'Pkt./Mio'], ['ownN', 'In Teams'], ['last', `${N}. Sp.`]];
 let pst = {k: 'pts', dir: -1, q: '', pos: 'Alle'};
-const li5 = (arr, val) => `<ol class="rank5">${arr.map((p, i) => `<li><span class="e">${i + 1}.</span><span class="w"><b style="font-weight:600">${esc(p.name)}</b><span>${esc(p.club)} · ${de(p.price)} Mio · in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}</span></span>${val(p)}</li>`).join('')}</ol>`;
+const li5 = (arr, val) => `<ol class="rank5">${arr.map((p, i) => `<li><span class="e">${i + 1}.</span><span class="w">${pname(p)}<span>${esc(p.club)} · ${de(p.price)} Mio · in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}</span></span>${val(p)}</li>`).join('')}</ol>`;
 function viewSpieler() {
   const owned = P.filter(p => p.own.length);
   const buy = owned.filter(p => p.eins >= 3).sort((a, b) => b.ppm - a.ppm).slice(0, 5);
@@ -423,7 +455,7 @@ function viewSpieler() {
       .sort((a, b) => { const k = pst.k, va = k === 'ownN' ? a.own.length : a[k], vb = k === 'ownN' ? b.own.length : b[k];
         if (va == null) return 1; if (vb == null) return -1;
         return (typeof va === 'string' ? va.localeCompare(vb, 'de') : va - vb) * pst.dir; });
-    body.innerHTML = rows.map(p => `<tr${mine && p.own.includes(mine) ? ' class="mine"' : ''}><td class="l"><b style="font-weight:600">${esc(p.name)}</b></td><td class="l">${esc(p.club)}</td><td class="l small">${pos(p.pos)}</td>
+    body.innerHTML = rows.map(p => `<tr${mine && p.own.includes(mine) ? ' class="mine"' : ''}><td class="l">${pname(p)}</td><td class="l">${esc(p.club)}</td><td class="l small">${pos(p.pos)}</td>
       <td>${de(p.price)}</td><td>${p.eins}</td><td>${de(p.avg, 2)}</td><td>${p.tore}</td><td class="big">${p.pts}</td><td>${de(p.ppm)}</td>
       <td title="${esc(p.own.map(t => nm(t)).join(', '))}">${p.own.length || '<span class="e">–</span>'}</td><td style="${heat(p.last)}">${p.lastNote != null ? `${p.last} <span class="small">(${de(p.lastNote)})</span>` : '<span class="e">–</span>'}</td></tr>`).join('');
     document.querySelectorAll('#ptab th').forEach(th => th.dataset.k === pst.k ? th.setAttribute('aria-sort', pst.dir < 0 ? 'descending' : 'ascending') : th.removeAttribute('aria-sort'));
@@ -503,7 +535,7 @@ function ideal() { // 1 TW + 10 FS, Preis ≤ Startbudget, höchstens 1 Spieler 
     const p = clubs[gi][j - 1]; team.push(p); k--; c -= Math.round(p.price * 10); if (p.pos === 'Torhüter') w = 0; }
   return {tw: team.find(p => p.pos === 'Torhüter'), fs: team.filter(p => p.pos !== 'Torhüter').sort((a, b) => b.pts - a.pts), pts: best};
 }
-const card = (p, v, sub) => `<div class="pc${mine && p.own.includes(mine) ? ' mine' : ''}"><span class="num">${v}</span><b>${esc(p.name)}</b><span>${esc(p.club)}${sub ? ' · ' + sub : ''}</span><span title="${esc(p.own.map(t => nm(t)).join(', '))}">in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}</span></div>`;
+const card = (p, v, sub) => `<div class="pc${mine && p.own.includes(mine) ? ' mine' : ''}">${shirt(p.club, p.pos, 40)}<span class="num">${v}</span><b><a href="${kick(p)}" target="_blank" rel="noopener" title="Bei Kicker suchen">${esc(p.name)}</a></b><span>${esc(p.club)}${sub ? ' · ' + sub : ''}</span><span title="${esc(p.own.map(t => nm(t)).join(', '))}">in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}</span></div>`;
 const formation = (tw, fs, v, sub) => `<div class="pitch"><div class="ln">${fs.slice(0, 3).map(p => card(p, v(p), sub(p))).join('')}</div><div class="ln">${fs.slice(3, 7).map(p => card(p, v(p), sub(p))).join('')}</div><div class="ln">${fs.slice(7, 10).map(p => card(p, v(p), sub(p))).join('')}</div><div class="ln">${tw.map(p => card(p, v(p), sub(p))).join('')}</div></div>`;
 
 function viewElf() {
@@ -557,7 +589,7 @@ function viewVergleich() {
     const wa = md.filter(m => a.pts[m] > b.pts[m]).length, wb = md.filter(m => b.pts[m] > a.pts[m]).length;
     const key = p => p.name + '|' + p.club, ka = new Set(a.players.map(key)), kb = new Set(b.players.map(key));
     const both = a.players.filter(p => kb.has(key(p))), oa = a.players.filter(p => !kb.has(key(p))), ob = b.players.filter(p => !ka.has(key(p)));
-    const pl = list => `<ul class="plist">${list.map(p => `<li><span>${esc(p.name)} <span class="small">${esc(p.club)}</span></span><b>${sum(p.pts)}</b></li>`).join('') || '<li class="e">–</li>'}</ul>`;
+    const pl = list => `<ul class="plist">${list.map(p => `<li><span>${pname(p, 18)} <span class="small">${esc(p.club)}</span></span><b>${sum(p.pts)}</b></li>`).join('') || '<li class="e">–</li>'}</ul>`;
     const diffs = md.map(m => a.pts[m] - b.pts[m]), dm = Math.max(1, ...diffs.map(Math.abs));
     const bars = `<div style="display:flex;gap:4px;align-items:center;height:136px;margin:10px 0">${diffs.map((d, m) => `<div title="${m + 1}. Sp.: ${a.pts[m]} : ${b.pts[m]}" style="flex:1;height:136px;position:relative"><div style="position:absolute;left:0;right:0;${d >= 0 ? `bottom:60px;height:${d / dm * 56}px;background:var(--pitch)` : `top:60px;height:${-d / dm * 56}px;background:var(--b)`};border-radius:2px"></div><span style="position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:10px;color:var(--mut)">${m + 1}</span></div>`).join('')}</div>`;
     document.getElementById('vsOut').innerHTML = `<div class="vs"><div><span class="num a">${a.cum[L]}</span><b>${esc(nm(a))}</b><span class="small">${esc(nm2(a))} · Platz ${a.rk[L]}</span></div>
