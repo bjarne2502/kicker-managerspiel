@@ -451,18 +451,28 @@ function elf(m) {
   const s = (a, b) => b.g[m][2] - a.g[m][2] || (a.g[m][0] ?? 9) - (b.g[m][0] ?? 9);
   return {tw: pl.filter(p => p.pos === 'Torhüter').sort(s).slice(0, 1), fs: pl.filter(p => p.pos !== 'Torhüter').sort(s).slice(0, 10)};
 }
-function ideal() { // 1 TW + 10 FS, Preis ≤ Startbudget, maximale Saisonpunkte
-  const B = Math.round(S.budget * 10), F = P.filter(p => p.pos !== 'Torhüter'), n = F.length, SZ = B + 1;
-  const dp = Array.from({length: 11}, (_, k) => new Float64Array(SZ).fill(k ? -1e9 : 0));
-  const take = new Uint8Array(n * 11 * SZ);
-  F.forEach((p, i) => { const c = Math.round(p.price * 10);
-    for (let k = 10; k >= 1; k--) for (let b = B; b >= c; b--) { const v = dp[k - 1][b - c] + p.pts; if (v > dp[k][b]) { dp[k][b] = v; take[(i * 11 + k) * SZ + b] = 1; } } });
-  let best = null;
-  P.filter(p => p.pos === 'Torhüter').forEach(t => { const c = Math.round(t.price * 10); if (c > B) return; const v = dp[10][B - c] + t.pts; if (!best || v > best.v) best = {v, t, cap: B - c}; });
-  if (!best || best.v < -1e8) return null;
-  const fs = []; let k = 10, b = best.cap;
-  for (let i = n - 1; i >= 0 && k > 0; i--) if (take[(i * 11 + k) * SZ + b]) { fs.push(F[i]); b -= Math.round(F[i].price * 10); k--; }
-  return {tw: best.t, fs: fs.sort((a, b) => b.pts - a.pts), pts: best.v};
+function ideal() { // 1 TW + 10 FS, Preis ≤ Startbudget, höchstens 1 Spieler pro Verein, maximale Saisonpunkte
+  const B = Math.round(S.budget * 10), C = B + 1, NEG = -1e9;
+  const clubs = Object.values(P.reduce((g, p) => ((g[p.club] ??= []).push(p), g), {}));
+  const idx = (k, w, c) => (k * 2 + w) * C + c;          // k = Spieler gesamt (0..11), w = Torhüter (0/1), c = Kosten
+  let dp = new Float64Array(12 * 2 * C).fill(NEG); dp[idx(0, 0, 0)] = 0;
+  const pick = [];                                          // je Verein: gewählter Spieler (Index + 1) pro Zustand
+  clubs.forEach(g => {
+    const nd = dp.slice(), ch = new Int16Array(nd.length);
+    g.forEach((p, j) => { const cost = Math.round(p.price * 10), tw = p.pos === 'Torhüter' ? 1 : 0;
+      for (let k = 0; k < 11; k++) for (let w = 0; w <= 1 - tw; w++) {
+        if (!tw && k - w >= 10) continue;                   // höchstens 10 Feldspieler
+        for (let c = 0; c + cost <= B; c++) { const v = dp[idx(k, w, c)]; if (v <= NEG) continue;
+          const t = idx(k + 1, w + tw, c + cost); if (v + p.pts > nd[t]) { nd[t] = v + p.pts; ch[t] = j + 1; } } } });
+    pick.push(ch); dp = nd;
+  });
+  let best = NEG, bc = -1;
+  for (let c = 0; c <= B; c++) if (dp[idx(11, 1, c)] > best) { best = dp[idx(11, 1, c)]; bc = c; }
+  if (bc < 0) return null;
+  const team = []; let k = 11, w = 1, c = bc;
+  for (let gi = clubs.length - 1; gi >= 0; gi--) { const j = pick[gi][idx(k, w, c)]; if (!j) continue;
+    const p = clubs[gi][j - 1]; team.push(p); k--; c -= Math.round(p.price * 10); if (p.pos === 'Torhüter') w = 0; }
+  return {tw: team.find(p => p.pos === 'Torhüter'), fs: team.filter(p => p.pos !== 'Torhüter').sort((a, b) => b.pts - a.pts), pts: best};
 }
 const card = (p, v, sub) => `<div class="pc${mine && p.own.includes(mine) ? ' mine' : ''}"><span class="num">${v}</span><b>${esc(p.name)}</b><span>${esc(p.club)}${sub ? ' · ' + sub : ''}</span><span title="${esc(p.own.map(t => nm(t)).join(', '))}">in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}</span></div>`;
 const formation = (tw, fs, v, sub) => `<div class="pitch"><div class="ln">${fs.slice(0, 3).map(p => card(p, v(p), sub(p))).join('')}</div><div class="ln">${fs.slice(3, 7).map(p => card(p, v(p), sub(p))).join('')}</div><div class="ln">${fs.slice(7, 10).map(p => card(p, v(p), sub(p))).join('')}</div><div class="ln">${tw.map(p => card(p, v(p), sub(p))).join('')}</div></div>`;
@@ -475,7 +485,7 @@ function viewElf() {
     <div class="card"><div class="row2"><h3>Elf des Spieltags</h3><select class="sel" id="emd">${mdOpts(elfMd)}</select></div>
       <p class="cap">Bester Torhüter und die 10 besten Feldspieler · gelber Rahmen: in Meinem Team</p><div id="elf"></div><div id="elfT" style="margin-top:14px"></div></div>
     <div class="card"><h3>Ideal-Elf der Saison</h3>
-      <p class="cap">Die punktbeste Aufstellung im Nachhinein: 1 Torhüter + 10 Feldspieler für zusammen höchstens ${de(S.budget, 0)} Mio €, aus allen Spielern im Tab „Spieler“</p>
+      <p class="cap">Die punktbeste Aufstellung im Nachhinein: 1 Torhüter + 10 Feldspieler für zusammen höchstens ${de(S.budget, 0)} Mio €, höchstens ein Spieler pro Verein, aus allen Spielern im Tab „Spieler“</p>
       ${I ? `<div class="kpis" style="margin:0 0 12px"><div class="kpi"><small>Punkte</small><span class="num">${I.pts}</span></div><div class="kpi"><small>Kaderwert</small><span class="num">${de(I.tw.price + sum(I.fs.map(p => p.price)))}</span> <span class="small">Mio €</span></div></div>
       ${formation([I.tw], I.fs, p => p.pts, p => de(p.price) + ' Mio')}` : '<p>Keine gültige Aufstellung gefunden.</p>'}</div>
   </div>

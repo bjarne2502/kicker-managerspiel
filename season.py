@@ -1,6 +1,10 @@
 """Liest eine Spieltags-Excel von Achim (Tabs "1".."n", "Spieler", "Tabelle")."""
 import re, openpyxl
 
+def position(v):
+    v = str(v or "").strip()
+    return "Torhüter" if v.lower().startswith("tor") else "Feldspieler" if v.lower().startswith("feld") else v
+
 def num(v):
     return v if isinstance(v, (int, float)) else 0
 
@@ -27,7 +31,7 @@ def read_season(path, saison):
         first, minus, summe = rows["Nr."] + 1, rows["Minuspunkte"], rows["Summe:"]
         players = []
         for r in range(first, minus):
-            name, posn = ws.cell(r, 3).value, ws.cell(r, 2).value
+            name, posn = ws.cell(r, 3).value, position(ws.cell(r, 2).value)
             if not isinstance(name, str) or not name.strip() or posn not in ("Torhüter", "Feldspieler"):
                 continue
             players.append({
@@ -69,7 +73,7 @@ def read_season(path, saison):
             note = ws.cell(r, c).value
             g.append([note if isinstance(note, (int, float)) and note > 0 else None,
                       num(ws.cell(r, c + 1).value), num(ws.cell(r, c + s_off).value)])
-        players.append({"name": str(name).strip(), "club": ws.cell(r, 2).value, "pos": ws.cell(r, 3).value,
+        players.append({"name": str(name).strip(), "club": ws.cell(r, 2).value, "pos": position(ws.cell(r, 3).value),
                         "price": num(ws.cell(r, 4).value), "g": g})
     start_budget = 36
     w1 = wb.worksheets[0]
