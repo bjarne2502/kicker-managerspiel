@@ -166,6 +166,20 @@ tr.chg td{background:#fffbe8}
 .rbig{font:800 64px "Barlow Condensed",sans-serif;color:var(--pitch);line-height:1}
 input[type=range]{accent-color:var(--pitch);width:min(420px,100%)}
 
+main.wide{max-width:none}
+.ewwrap{overflow:auto;max-height:calc(100vh - 120px);border:1px solid var(--line);border-radius:8px}
+#ewt{font-size:14px;border-collapse:separate;border-spacing:0}
+#ewt th,#ewt td{padding:6px 9px}
+#ewt thead th{position:sticky;top:0;z-index:3;background:#fff;border-bottom:2px solid var(--ink)}
+#ewt tbody tr{background:#fff}
+#ewt tbody tr:nth-child(even){background:#f6f8f6}
+#ewt tbody tr.mine{background:var(--mine)}
+#ewt tbody tr:hover{background:var(--soft)}
+#ewt .s1,#ewt .s2{position:sticky;background:inherit;z-index:2}
+#ewt .s1{left:0;width:46px;min-width:46px}
+#ewt .s2{left:46px;min-width:190px;border-right:1px solid var(--line)}
+#ewt thead .s1,#ewt thead .s2{z-index:4;background:#fff}
+#ewt .sep{border-left:2px solid var(--line)}
 #rcv{width:100%;max-width:420px;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
 </style>
 
@@ -686,12 +700,12 @@ function viewGeschichte() {
   </div>
   <div class="card"><div class="row2"><h3>Ewige Tabelle</h3>
     <div class="seg" id="ews">${[['total', 'Punkte'], ['titel', 'Titel'], ['avg', 'Ø Punkte'], ['jahre', 'Saisons']].map(([k, l]) => `<button data-k="${k}" aria-pressed="${k === ewSort}">${l}</button>`).join('')}</div></div>
-    <p class="cap">Punkte je Saison wie in Achims ewiger Tabelle · gelb = Meister · Spielgemeinschaften zählen mit halber Punktzahl · laufende Saison noch nicht enthalten</p>
-    <div class="scroll"><table id="ewt" style="font-size:13px"></table></div></div></div>`;
+    <p class="cap">Punkte je Saison wie in Achims ewiger Tabelle · gelb = Meister · Spielgemeinschaften zählen mit halber Punktzahl · laufende Saison noch nicht enthalten · Tabelle scrollt in sich, Kopfzeile und Namen bleiben stehen</p>
+    <div class="ewwrap"><table id="ewt"></table></div></div></div>`;
   const draw = () => {
     const rows = [...H.people].sort((a, b) => (b[ewSort] - a[ewSort]) || (b.total - a.total));
-    document.getElementById('ewt').innerHTML = `<thead><tr><th class="l">#</th><th class="l">Manager</th><th>Saisons</th><th>Punkte</th><th>Ø</th><th>Titel</th><th>Podest</th><th>Bester</th>${E.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
-      rows.map((p, i) => `<tr${p.name === me ? ' class="mine"' : ''}><td class="l e">${i + 1}.</td><td class="l"><b style="font-weight:600">${esc(p.name)}</b></td><td>${p.jahre}</td><td class="big">${p.total.toLocaleString('de-DE')}</td><td>${de(p.avg, 0)}</td><td class="big">${p.titel || ''}</td><td>${p.podest || ''}</td><td>${p.best ? p.best + '.' : ''}</td>${p.pts.map((v, j) => cell(v, H.seasons[j].places[p.name])).join('')}</tr>`).join('') + '</tbody>';
+    document.getElementById('ewt').innerHTML = `<thead><tr><th class="l s1">#</th><th class="l s2">Manager</th><th>Saisons</th><th>Punkte</th><th>Ø</th><th>Titel</th><th>Podest</th><th>Bester</th>${E.cols.map((c, j) => `<th class="${j ? '' : 'sep'}">${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
+      rows.map((p, i) => `<tr${p.name === me ? ' class="mine"' : ''}><td class="l e s1">${i + 1}.</td><td class="l s2"><b style="font-weight:600">${esc(p.name)}</b></td><td>${p.jahre}</td><td class="big">${p.total.toLocaleString('de-DE')}</td><td>${de(p.avg, 0)}</td><td class="big">${p.titel || ''}</td><td>${p.podest || ''}</td><td>${p.best ? p.best + '.' : ''}</td>${p.pts.map((v, j) => cell(v, H.seasons[j].places[p.name]).replace('<td', j ? '<td' : '<td class="sep"')).join('')}</tr>`).join('') + '</tbody>';
   };
   document.getElementById('ews').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ewSort = b.dataset.k;
     document.querySelectorAll('#ews button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
@@ -704,6 +718,7 @@ function route() {
   if (!h) h = mine ? 'team-' + mine.no : 'tabelle';
   if (h.startsWith('team-') && !byNo(h.slice(5))) h = 'tabelle';
   nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === h));
+  main.classList.toggle('wide', h === 'geschichte');
   const V = {tabelle: viewTabelle, spieler: viewSpieler, rekorde: viewRekorde, elf: viewElf, vergleich: viewVergleich, race: viewRace, bericht: viewBericht, geschichte: viewGeschichte};
   if (h.startsWith('team-')) viewTeam(+h.slice(5)); else (V[h] || viewTabelle)();
   window.scrollTo(0, 0);
