@@ -1,0 +1,5 @@
+# Achims Excel-Dateien enthalten E-Mail-Adressen – nie hochladen
+*.xlsx
+*.xls
+*.pdf
+__pycache__/

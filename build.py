@@ -1,0 +1,33 @@
+"""Baut index.html (die Auswertungsseite).
+
+Nach einem Spieltag mit Achims neuer Excel:
+    python build.py "14_14._Spieltag.xlsx"
+  -> liest die Excel, speichert daten/aktuell.json (ohne E-Mail-Adressen) und baut index.html
+
+Nur die Seite neu bauen (z. B. nach Änderungen an vorlage.html):
+    python build.py
+
+Die Excel selbst gehört NICHT ins Repository (darin stehen die E-Mail-Adressen aller Mitspieler)."""
+import sys, json, pathlib, warnings
+warnings.filterwarnings("ignore")
+from season import ALIAS
+
+SAISON = "2026/27"
+# Familienwertung: Familie = Nachname des Managers (Spitznamen über ALIAS in season.py). Ausnahmen hier eintragen.
+FAMILIE = {}
+
+here = pathlib.Path(__file__).parent
+cur_path = here / "daten" / "aktuell.json"
+if len(sys.argv) > 1:
+    from season import read_season
+    cur_path.parent.mkdir(exist_ok=True)
+    cur_path.write_text(json.dumps(read_season(sys.argv[1], SAISON), ensure_ascii=False), encoding="utf-8")
+current = json.loads(cur_path.read_text(encoding="utf-8"))
+
+arch = here / "daten" / "archiv.json"
+archive = json.loads(arch.read_text(encoding="utf-8")) if arch.exists() else {"seasons": [], "ewige": {"cols": [], "people": []}}
+
+data = {"seasons": [current] + archive["seasons"], "ewige": archive["ewige"], "alias": ALIAS, "familie": FAMILIE}
+tpl = (here / "vorlage.html").read_text(encoding="utf-8")
+(here / "index.html").write_text(tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False)), encoding="utf-8")
+print(f"{current['saison']}: {current['spieltag']}. Spieltag, {len(current['teams'])} Teams · Archiv: {len(archive['seasons'])} Saisons -> index.html")

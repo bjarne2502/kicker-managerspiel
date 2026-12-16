@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Managerspiel</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f6f3;--card:#fff;--ink:#14201a;--mut:#66756c;--line:#e2e8e3;--pitch:#0e5a36;--pitch2:#0b4a2c;--soft:#e8f2ec;--acc:#ffd23f;--mine:#fff4cc;--mineInk:#b07d00;--up:#127a45;--down:#c0262d;--b:#c27a00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3,.num{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pitch);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--pitch);background-image:repeating-linear-gradient(90deg,var(--pitch) 0 70px,var(--pitch2) 70px 140px);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+header h1{font-size:30px;font-weight:800}
+header .st{opacity:.85;font-size:14px}
+header .lead{margin-left:auto;background:var(--acc);color:#1a1400;border-radius:8px;padding:6px 12px;font-size:14px;font-weight:600}
+header label{font-size:13px;display:flex;align-items:center;gap:8px}
+header select{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:5px 8px;max-width:220px}
+header option{color:#14201a}
+header .hsel{font:700 22px "Barlow Condensed",sans-serif;max-width:none;padding:2px 8px}
+header .hs{border-color:rgba(255,255,255,.35)}header .hs button{background:transparent;color:#fff;padding:5px 12px}header .hs button[aria-pressed=true]{background:#fff;color:var(--pitch)}
+
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);align-items:start;min-height:calc(100vh - 60px)}
+nav{position:sticky;top:0;max-height:100vh;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:10px 10px 30px}
+nav .grp{font-size:12px;color:var(--mut);margin:14px 10px 4px}
+nav button{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;text-align:left;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:14px;min-height:32px}
+nav button:hover{background:var(--soft)}
+nav button[aria-selected=true]{background:var(--pitch);color:#fff}
+nav .n{width:1.8em;color:var(--mut);font-variant-numeric:tabular-nums;font-size:12px;flex:none}
+nav .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav .rk{font-size:12px;color:var(--mut);flex:none}
+nav .me{color:var(--mineInk)}
+nav button[aria-selected=true] .n,nav button[aria-selected=true] .rk{color:#cfe6d9}
+nav button[aria-selected=true] .me{color:var(--acc)}
+main{padding:24px 24px 60px;max-width:1500px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.stack{display:grid;gap:20px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+@media (max-width:1150px){.cols{grid-template-columns:1fr}}
+.cap{font-size:13px;color:var(--mut);margin:2px 0 12px}
+.row2{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+h2{font-size:30px;font-weight:700}
+h3{font-size:21px;font-weight:700}
+@media (max-width:820px){.app{grid-template-columns:1fr}nav{position:static;max-height:none;display:flex;overflow-x:auto;gap:4px;border-right:0;border-bottom:1px solid var(--line);padding:8px}nav .grp{display:none}nav button{width:auto;flex:none}main{padding:16px}header .lead{margin-left:0}}
+
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:500;font-size:12px;color:var(--mut);text-align:right;padding:6px 8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th.l,td.l{text-align:left}
+tr.mine td{background:var(--mine)}
+.u{color:var(--up)}.d{color:var(--down)}.e{color:var(--mut)}
+.big{font:700 18px "Barlow Condensed",sans-serif}
+.small{font-size:12px;color:var(--mut)}
+.scroll{overflow-x:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:6px 14px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--pitch);color:#fff}
+.sel{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--card);max-width:100%}
+.btn{border:1px solid var(--pitch);background:var(--pitch);color:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:600;font-size:14px;text-decoration:none;display:inline-block}
+.btn.o{background:var(--card);color:var(--pitch)}
+svg text{font-family:Inter,sans-serif}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Managerspiel</h1>
+  <select id="season" class="hsel" aria-label="Saison"></select>
+  <span class="st" id="stand"></span>
+  <span class="lead" id="lead"></span>
+  <span class="seg hs" id="nameSeg" role="group" aria-label="Namen anzeigen"><button data-n="manager" aria-pressed="false">Manager</button><button data-n="team" aria-pressed="true">Teams</button></span>
+  <label>Mein Team <select id="mine"></select></label>
+</header>
+<div class="app">
+  <nav id="nav" role="tablist" aria-label="Ansichten"></nav>
+  <main id="main"></main>
+</div>
+
+<style>
+.tgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.side{position:sticky;top:16px;display:grid;gap:20px}
+@media (max-width:1150px){.tgrid{grid-template-columns:1fr}.side{position:static}}
+#tab tr.row{cursor:pointer}
+#tab tr.row:hover td,#tab tr.hl td{background:var(--soft)}
+.tm b{font-weight:600}.tm span{display:block;font-size:12px;color:var(--mut)}
+.form{display:inline-flex;gap:3px;height:26px;vertical-align:middle}
+.form i{display:block;width:7px;height:26px;position:relative}
+.form i b{position:absolute;left:0;right:0;border-radius:2px}
+.win{display:flex;gap:14px;align-items:center}
+.win .num{font-size:42px;font-weight:800;color:var(--pitch)}
+.lp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lp div{border-radius:10px;padding:10px 12px;background:var(--soft)}
+.lp div.bad{background:#fbeaea}
+.lp b{display:block}
+.mdl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;font-size:14px}
+.mdl div{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.mdl .w{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.thead{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;margin-bottom:20px}
+.thead h2{font-size:40px}
+.kpis{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:96px}
+.kpi .num{font-size:28px;font-weight:800}
+.kpi small{display:block;font-size:12px;color:var(--mut)}
+.mx td,.mx th{padding:6px 7px}
+.mx td.c{min-width:38px;text-align:center;font-weight:500}
+.mx td.off{color:var(--mut);background:repeating-linear-gradient(135deg,#f7f8f7 0 4px,#eef1ef 4px 8px)}
+.mx .stk{position:sticky;background:var(--card);z-index:1}
+.mx tr.sum td{border-top:2px solid var(--ink);font-weight:700;background:#fbfcfb}
+.mx tr.minus td{color:var(--down)}
+.notes{margin:0;padding-left:18px}
+
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+.tools input{padding:7px 12px;border:1px solid var(--line);border-radius:8px;min-width:240px}
+#ptab th{cursor:pointer;user-select:none}
+#ptab th[aria-sort]::after{content:" ↓"}
+#ptab th[aria-sort=ascending]::after{content:" ↑"}
+#ptab tbody tr:hover td{background:var(--soft)}
+.rank5{margin:0;padding:0;list-style:none}
+.rank5 li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line)}
+.rank5 .w{flex:1}
+.rank5 .w span{display:block;font-size:12px;color:var(--mut)}
+
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.rec small{color:var(--mut);font-size:13px}
+.rec .num{font-size:40px;font-weight:800;color:var(--pitch);display:block;margin:4px 0}
+.rec b{display:block;font-weight:600;line-height:1.3}
+.rec span{font-size:13px;color:var(--mut)}
+
+.pitch{background:var(--pitch);background-image:repeating-linear-gradient(0deg,var(--pitch) 0 54px,var(--pitch2) 54px 108px);border-radius:12px;padding:18px;display:grid;gap:14px;position:relative}
+.pitch .ln{display:flex;justify-content:center;gap:8px}
+.pc{background:#fff;border-radius:10px;padding:8px 6px;flex:0 1 150px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.pc .num{font-size:26px;font-weight:800;color:var(--pitch)}
+.pc b{display:block;font-size:14px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.pc span{display:block;font-size:12px;color:var(--mut)}
+.pc.mine{outline:3px solid var(--acc)}
+.bars .r{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) var(--c3,54px);gap:10px;align-items:center;padding:3px 0;font-size:14px}
+.bars .r .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars .r i{display:block;height:14px;background:var(--pitch);border-radius:0 4px 4px 0}
+.bars .r.mine .t{font-weight:700}.bars .r.mine i{background:var(--b)}
+.bars .r b{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+
+<style>
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;text-align:center}
+.vs .num{font-size:56px;font-weight:800}
+.vs .a{color:var(--pitch)}.vs .b{color:var(--b)}
+.vs b{display:block;font-size:17px}
+.plist{margin:0;padding:0;list-style:none;font-size:14px}
+.plist li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:900px){.three{grid-template-columns:1fr}}
+tr.chg td{background:#fffbe8}
+
+#race{position:relative;margin-top:14px}
+.rb{position:absolute;left:0;right:0;height:22px;display:flex;align-items:center}
+.rb .bar{height:18px;background:#9fc3ad;border-radius:0 4px 4px 0}
+.rb.top .bar{background:var(--pitch)}
+.rb.mine .bar{background:var(--b)}
+.rb .lab{position:absolute;left:8px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.rb .val{margin-left:6px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rbig{font:800 64px "Barlow Condensed",sans-serif;color:var(--pitch);line-height:1}
+input[type=range]{accent-color:var(--pitch);width:min(420px,100%)}
+
+#rcv{width:100%;max-width:420px;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
+</style>
+
+<script>
+{
+const D = __DATA__;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sg = v => (v > 0 ? '+' : '') + v;
+const de = (v, d = 1) => v == null ? '–' : v.toLocaleString('de-DE', {minimumFractionDigits:d, maximumFractionDigits:d});
+const sum = a => a.reduce((x, y) => x + y, 0);
+const ls = {get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }};
+
+// Personen hinter einem Managernamen (Spielgemeinschaften „Lena & Lisa Speth“, Spitznamen über ALIAS)
+const persons = m => {
+  const parts = String(m || '').split(/\s*&\s*/).map(x => x.trim()).filter(Boolean);
+  const last = parts.length > 1 ? parts[parts.length - 1].split(/\s+/).slice(1).join(' ') : '';
+  return parts.map(x => (last && !x.includes(' ') ? x + ' ' + last : x)).map(x => D.alias[x] || x);
+};
+
+// Anzeige: Manager- oder Teamname zuerst
+let showMgr = ls.get('ms-namen') === 'manager';
+const nm = t => showMgr ? (t.manager || t.team) : t.team;
+const nm2 = t => showMgr ? t.team : t.manager;
+
+// Saisonabhängige Daten
+const SEAS = D.seasons;
+let si = 0, S, N, L, T, order, P, owners, fmax, pmax, mine = null;
+let elfMd, repMd, idealCache, vsA, vsB, wifName;
+const byNo = no => T.find(t => t.no === +no);
+const myPerson = () => ls.get('ms-person');
+const isMine = t => !!mine && t === mine;
+function loadSeason(i) {
+  si = i; S = SEAS[i]; N = S.spieltag; L = N - 1; T = S.teams;
+  if (!S.ready) {   // Gesamtpunkte und Plätze je Spieltag (Punktgleiche teilen sich den Platz)
+    T.forEach(t => { let s = 0; t.cum = t.pts.map(p => s += p); t.rk = []; });
+    for (let m = 0; m < N; m++) T.forEach(t => t.rk[m] = 1 + T.filter(o => o.cum[m] > t.cum[m]).length);
+    S.ready = true;
+  }
+  order = [...T].sort((a, b) => a.rk[L] - b.rk[L] || a.no - b.no);
+  owners = {};
+  T.forEach(t => t.players.forEach(p => { const k = p.name + '|' + p.club; (owners[k] ??= []).includes(t) || owners[k].push(t); }));
+  P = S.players.map(p => {
+    const notes = p.g.map(g => g[0]).filter(v => v != null), pts = sum(p.g.map(g => g[2]));
+    return {...p, eins: notes.length, avg: notes.length ? sum(notes) / notes.length : null, tore: sum(p.g.map(g => g[1])), pts,
+      ppm: p.price ? pts / p.price : null, own: owners[p.name + '|' + p.club] || [], last: p.g[L][2], lastNote: p.g[L][0]};
+  });
+  fmax = Math.max(1, ...T.flatMap(t => t.pts.slice(-5).map(Math.abs)));
+  pmax = Math.max(1, ...T.flatMap(t => t.players.flatMap(p => p.pts.map(Math.abs))));
+  elfMd = L; repMd = L; idealCache = undefined; vsA = vsB = wifName = null;
+  const me = myPerson(); mine = me ? T.find(t => persons(t.manager).includes(me)) || null : null;
+}
+const winners = m => { const mx = Math.max(...T.map(t => t.pts[m])); return {mx, w: T.filter(t => t.pts[m] === mx)}; };
+const names = a => a.map(t => nm(t)).join(' & ');
+const mdOpts = sel => Array.from({length: N}, (_, k) => N - 1 - k).map(m => `<option value="${m}"${m === sel ? ' selected' : ''}>${m + 1}. Spieltag</option>`).join('');
+
+// Glückspilz / Pechvogel: größter Sprung nach oben / tiefster Absturz in der Gesamttabelle
+const lp = m => {
+  if (m < 1) return null;
+  const d = T.map(t => ({t, d: t.rk[m - 1] - t.rk[m]}));
+  const mx = Math.max(...d.map(x => x.d)), mn = Math.min(...d.map(x => x.d));
+  return {mx, mn, luck: d.filter(x => x.d === mx).map(x => x.t), bad: d.filter(x => x.d === mn).map(x => x.t)};
+};
+const pos = p => p === 'Torhüter' ? 'TW' : p === 'Feldspieler' ? 'FS' : esc(p);
+const playedAt = (p, m) => p.g[m][0] != null || p.g[m][2] !== 0;
+
+// Kopf
+const mineSel = document.getElementById('mine'), seasonSel = document.getElementById('season');
+seasonSel.innerHTML = SEAS.map((x, i) => `<option value="${i}">${esc(x.saison)}${i === 0 ? ' (läuft)' : ''}</option>`).join('');
+seasonSel.addEventListener('change', () => { loadSeason(+seasonSel.value); chrome(); route(); });
+function buildMine() {
+  mineSel.innerHTML = '<option value="">– keins –</option>' + [...T].sort((a, b) => nm(a).localeCompare(nm(b), 'de')).map(t => `<option value="${t.no}">${esc(nm(t))}</option>`).join('');
+  mineSel.value = mine ? mine.no : '';
+}
+mineSel.addEventListener('change', () => { const t = byNo(mineSel.value); ls.set('ms-person', t ? persons(t.manager)[0] : ''); mine = t || null; buildNav(); route(); });
+function chrome() {
+  seasonSel.value = si;
+  document.getElementById('stand').textContent = si === 0 ? `Stand nach dem ${N}. Spieltag` : 'Endstand';
+  const gap = order[0].cum[L] - order[1].cum[L];
+  document.getElementById('lead').textContent = si === 0
+    ? (gap > 0 ? `${nm(order[0])} führt mit ${gap} Pkt. Vorsprung` : `${nm(order[0])} und ${nm(order[1])} punktgleich vorn`)
+    : `Meister: ${names(order.filter(t => t.rk[L] === 1))}`;
+  buildMine(); buildNav();
+}
+const nameSeg = document.getElementById('nameSeg');
+const markNames = () => nameSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.n === 'manager') === showMgr));
+markNames();
+nameSeg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  showMgr = b.dataset.n === 'manager'; ls.set('ms-namen', b.dataset.n);
+  markNames(); chrome(); route(); });
+
+// Navigation
+const nav = document.getElementById('nav');
+const VIEWS = [['tabelle', 'Tabelle'], ['bericht', 'Spieltagsbericht'], ['spieler', 'Spieler'], ['rekorde', 'Rekorde'], ['elf', 'Elf des Spieltags'], ['vergleich', 'Vergleich'], ['race', 'Bar-Chart-Race']];
+function buildNav() {
+  nav.innerHTML = `<div class="grp">Saison ${esc(S.saison)}</div>` + VIEWS.map(v => `<button role="tab" data-v="${v[0]}"><span class="t">${v[1]}</span></button>`).join('') +
+    `<div class="grp">Geschichte</div><button role="tab" data-v="geschichte"><span class="t">Meister &amp; ewige Tabelle</span></button>` +
+    `<div class="grp">Teams ${esc(S.saison)}</div>` + [...T].sort((a, b) => a.no - b.no).map(t =>
+    `<button role="tab" data-v="team-${t.no}" title="${esc(nm(t))} · ${esc(nm2(t))}"><span class="n">${t.no}</span><span class="t">${esc(nm(t))}${isMine(t) ? ' <span class="me">★</span>' : ''}</span><span class="rk">${t.rk[L]}.</span></button>`).join('');
+}
+nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.v; });
+
+// Linienchart: alle Teams grau, ausgewähltes grün, eigenes Team gelb
+function chart(svg, sel, view) {
+  const W = svg.clientWidth || 500, H = +svg.dataset.h || 360;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  const ml = 38, mr = 14, mt = 10, mb = 26, iw = W - ml - mr, ih = H - mt - mb;
+  const x = m => ml + (N === 1 ? iw / 2 : m / (N - 1) * iw);
+  const val = (t, m) => view === 'rank' ? t.rk[m] : t.cum[m];
+  const all = T.flatMap(t => t.cum);
+  const lo = view === 'rank' ? 1 : Math.min(0, ...all), hi = view === 'rank' ? T.length : Math.max(...all);
+  const y = v => view === 'rank' ? mt + (v - lo) / (hi - lo || 1) * ih : mt + (hi - v) / (hi - lo || 1) * ih;
+  let ticks;
+  if (view === 'rank') ticks = [1, 5, 10, 15, 20, 25, 30].filter(v => v <= hi);
+  else { const raw = (hi - lo) / 5, p = 10 ** Math.floor(Math.log10(raw || 1)), st = [1, 2, 5, 10].map(k => k * p).find(k => k >= raw); ticks = []; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) ticks.push(v); }
+  let s = ticks.map(v => `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="#e6ebe7"/><text x="${ml - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#66756c">${v}</text>`).join('');
+  const step = Math.ceil(N / Math.max(1, Math.floor(iw / 30)));
+  for (let m = 0; m < N; m += step) s += `<text x="${x(m)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#66756c">${m + 1}</text>`;
+  const path = t => t.pts.map((_, m) => `${m ? 'L' : 'M'}${x(m).toFixed(1)},${y(val(t, m)).toFixed(1)}`).join('');
+  s += T.filter(t => t !== sel && !isMine(t)).map(t => `<path d="${path(t)}" fill="none" stroke="#9aa79f" stroke-opacity=".35" stroke-width="1"/>`).join('');
+  if (mine && mine !== sel) s += `<path d="${path(mine)}" fill="none" stroke="#c27a00" stroke-width="2"><title>${esc(nm(mine))} (Mein Team)</title></path>`;
+  s += `<path d="${path(sel)}" fill="none" stroke="#0e5a36" stroke-width="2.5" stroke-linejoin="round"/>`;
+  sel.pts.forEach((_, m) => s += `<circle cx="${x(m)}" cy="${y(val(sel, m))}" r="3.5" fill="#0e5a36" stroke="#fff" stroke-width="1.5"><title>${m + 1}. Sp.: Platz ${sel.rk[m]}, ${sel.cum[m]} Pkt. (${sg(sel.pts[m])})</title></circle>`);
+  svg.innerHTML = s;
+}
+const segView = (root, draw) => {
+  let view = 'rank';
+  root.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.view;
+    root.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(view); });
+  return () => view;
+};
+const SEG = `<div class="seg"><button data-view="rank" aria-pressed="true">Platz</button><button data-view="pts" aria-pressed="false">Punkte</button></div>`;
+
+const form = t => '<span class="form">' + t.pts.slice(-5).map(p => {
+  const h = Math.max(1, Math.round(Math.abs(p) / fmax * 12));
+  return `<i title="${sg(p)}"><b style="height:${h}px;${p >= 0 ? 'bottom:13px;background:var(--up)' : 'top:13px;background:var(--down)'}"></b></i>`;
+}).join('') + '</span>';
+const heat = v => v === 0 ? '' : `background:rgba(${v > 0 ? '18,122,69' : '192,38,45'},${(0.08 + Math.min(1, Math.abs(v) / pmax) * 0.5).toFixed(2)})`;
+
+const main = document.getElementById('main');
+let cleanup = [];
+
+/* ---------- Tabelle ---------- */
+function viewTabelle() {
+  const cw = winners(L), l = lp(L), hasB = T.some(t => t.budget != null);
+  main.innerHTML = `<div class="tgrid">
+  <div class="card"><h3>Tabelle</h3><p class="cap">Zeile anklicken öffnet das Team · Form = Punkte der letzten 5 Spieltage</p>
+    <div class="scroll"><table id="tab"><thead><tr><th class="l">Pl.</th><th class="l"></th><th class="l">Team</th><th>${N}. Sp.</th><th>Form</th><th>Gesamt</th>${hasB ? '<th>Budget</th>' : ''}</tr></thead><tbody>
+    ${order.map(t => { const d = N > 1 ? t.rk[L - 1] - t.rk[L] : 0;
+      return `<tr class="row${isMine(t) ? ' mine' : ''}" data-no="${t.no}"><td class="l big">${t.rk[L]}.</td><td class="l small">${d > 0 ? `<span class="u">▲${d}</span>` : d < 0 ? `<span class="d">▼${-d}</span>` : '<span class="e">–</span>'}</td>
+      <td class="l tm"><b>${esc(nm(t))}</b><span>${esc(nm2(t))}</span></td><td>${t.pts[L]}</td><td>${form(t)}</td><td class="big">${t.cum[L]}</td>${hasB ? `<td class="small">${de(t.budget, 2)}</td>` : ''}</tr>`; }).join('')}
+    </tbody></table></div></div>
+  <div class="side">
+    <div class="card" id="vc"><div class="row2"><h3>Verlauf</h3>${SEG}</div>
+      <p class="cap" id="vcap"></p><svg id="ch" data-h="360" style="width:100%;display:block"></svg></div>
+    <div class="card"><h3>${N}. Spieltag</h3><div class="win" style="margin:10px 0 14px"><span class="num">${cw.mx}</span><div><span class="small">${cw.w.length > 1 ? 'Spieltagssieger (geteilt)' : 'Spieltagssieger'}</span><br><b>${esc(names(cw.w))}</b></div></div>
+      ${l ? `<div class="lp"><div><span class="small">Glückspilz</span><b>${esc(names(l.luck))}</b><span class="small u">▲ ${l.mx} Plätze</span></div><div class="bad"><span class="small">Pechvogel</span><b>${esc(names(l.bad))}</b><span class="small d">▼ ${-l.mn} Plätze</span></div></div>` : ''}</div>
+    <div class="card"><h3>Spieltagssieger</h3><p class="cap">Höchste Punktzahl je Spieltag</p><div class="mdl">
+      ${Array.from({length: N}, (_, k) => N - 1 - k).map(m => { const w = winners(m); return `<div><span class="e">${m + 1}.</span><span class="w" title="${esc(names(w.w))}">${esc(names(w.w))}</span><b>${w.mx}</b></div>`; }).join('')}
+    </div></div>
+  </div></div>`;
+  let sel = mine || order[0];
+  const svg = document.getElementById('ch'), cap = document.getElementById('vcap');
+  const getView = segView(document.getElementById('vc'), () => draw());
+  const draw = () => { chart(svg, sel, getView()); cap.textContent = `${nm(sel)} hervorgehoben · Zeile überfahren für andere Teams${mine ? ' · gelb: Mein Team' : ''}`; };
+  const tb = document.querySelector('#tab tbody');
+  tb.addEventListener('mouseover', e => { const r = e.target.closest('tr.row'); if (r && byNo(r.dataset.no) !== sel) { sel = byNo(r.dataset.no); tb.querySelectorAll('.hl').forEach(x => x.classList.remove('hl')); r.classList.add('hl'); draw(); } });
+  tb.addEventListener('click', e => { const r = e.target.closest('tr.row'); if (r) location.hash = 'team-' + r.dataset.no; });
+  const ro = new ResizeObserver(draw); ro.observe(svg); cleanup.push(() => ro.disconnect());
+}
+
+/* ---------- Team ---------- */
+function viewTeam(no) {
+  const t = byNo(no);
+  if (!t) return viewTabelle();
+  const top = Math.max(...t.pts), bi = t.pts.indexOf(top);
+  const md = Array.from({length: N}, (_, m) => m), W1 = 34, W2 = 150;
+  main.innerHTML = `<div class="thead"><div><span class="small">Tab ${t.no}${isMine(t) ? ' · <span style="color:var(--mineInk)">★ Mein Team</span>' : ''}</span><h2>${esc(nm(t))}</h2><span class="e">${esc(nm2(t))}</span></div>
+    <div class="kpis">
+      <div class="kpi"><small>Platz</small><span class="num">${t.rk[L]}.</span></div>
+      <div class="kpi"><small>Gesamt</small><span class="num">${t.cum[L]}</span></div>
+      <div class="kpi"><small>${N}. Spieltag</small><span class="num">${sg(t.pts[L])}</span></div>
+      <div class="kpi"><small>Bester Spieltag</small><span class="num">${top}</span> <span class="small">(${bi + 1}.)</span></div>
+      ${t.budget != null ? `<div class="kpi"><small>Restbudget</small><span class="num">${de(t.budget, 2)}</span> <span class="small">Mio €</span></div>` : ''}
+    </div></div>
+  <div class="card"><h3>Aufstellung</h3><p class="cap">Punkte je Spieltag · schraffiert = nicht eingesetzt</p>
+  <div class="scroll"><table class="mx"><thead><tr><th class="l stk" style="left:0">Pos.</th><th class="l stk" style="left:${W1}px">Spieler</th><th class="l">Verein</th><th>Preis</th>${md.map(m => `<th style="text-align:center">${m + 1}</th>`).join('')}<th>Summe</th></tr></thead><tbody>
+  ${t.players.map(p => `<tr><td class="l stk small" style="left:0;width:${W1}px">${pos(p.pos)}</td><td class="l stk" style="left:${W1}px;min-width:${W2}px"><b style="font-weight:600">${esc(p.name)}</b></td><td class="l small">${esc(p.club)}</td><td class="small">${de(p.price)}</td>
+    ${md.map(m => p.on[m] || p.pts[m] ? `<td class="c" style="${heat(p.pts[m])}">${p.pts[m]}</td>` : `<td class="c off"></td>`).join('')}<td class="big">${sum(p.pts)}</td></tr>`).join('')}
+  ${t.minus.some(v => v) ? `<tr class="minus"><td class="stk" style="left:0"></td><td class="l stk" style="left:${W1}px">Minuspunkte</td><td></td><td></td>${md.map(m => `<td class="c">${t.minus[m] || ''}</td>`).join('')}<td>${sum(t.minus)}</td></tr>` : ''}
+  <tr class="sum"><td class="stk" style="left:0"></td><td class="l stk" style="left:${W1}px">Summe</td><td></td><td class="small">${de(sum(t.players.map(p => p.price)))}</td>${md.map(m => `<td class="c">${t.pts[m]}</td>`).join('')}<td class="big">${t.cum[L]}</td></tr>
+  <tr><td class="stk" style="left:0"></td><td class="l stk small" style="left:${W1}px">Platz</td><td></td><td></td>${md.map(m => `<td class="c small">${t.rk[m]}.</td>`).join('')}<td></td></tr>
+  </tbody></table></div></div>
+  <div class="card" style="margin-top:20px" id="vc"><div class="row2"><h3>Verlauf</h3>${SEG}</div>
+    <svg id="ch" data-h="300" style="width:100%;display:block;margin-top:10px"></svg></div>
+  ${t.notes.length ? `<div class="card" style="margin-top:20px"><h3>Bemerkungen</h3><ul class="notes">${t.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}`;
+  const svg = document.getElementById('ch');
+  const getView = segView(document.getElementById('vc'), () => draw());
+  const draw = () => chart(svg, t, getView());
+  const ro = new ResizeObserver(draw); ro.observe(svg); cleanup.push(() => ro.disconnect());
+}
+
+/* ---------- Spieler ---------- */
+const cols = [['name', 'Spieler', 'l'], ['club', 'Verein', 'l'], ['pos', 'Pos.', 'l'], ['price', 'Preis'], ['eins', 'Noten'], ['avg', 'Ø Note'],
+  ['tore', 'Tore'], ['pts', 'Punkte'], ['ppm', 'Pkt./Mio'], ['ownN', 'In Teams'], ['last', `${N}. Sp.`]];
+let pst = {k: 'pts', dir: -1, q: '', pos: 'Alle'};
+const li5 = (arr, val) => `<ol class="rank5">${arr.map((p, i) => `<li><span class="e">${i + 1}.</span><span class="w"><b style="font-weight:600">${esc(p.name)}</b><span>${esc(p.club)} · ${de(p.price)} Mio · in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}</span></span>${val(p)}</li>`).join('')}</ol>`;
+function viewSpieler() {
+  const owned = P.filter(p => p.own.length);
+  const buy = owned.filter(p => p.eins >= 3).sort((a, b) => b.ppm - a.ppm).slice(0, 5);
+  const flop = owned.slice().sort((a, b) => a.pts - b.pts || b.own.length - a.own.length).slice(0, 5);
+  const dmg = owned.slice().sort((a, b) => a.pts * a.own.length - b.pts * b.own.length).slice(0, 5);
+  main.innerHTML = `<div class="stack"><div class="three">
+    <div class="card"><h3>Bester Kauf</h3><p class="cap">Meiste Punkte pro Mio € (mind. 3 Noten)</p>${li5(buy, p => `<b class="big u">${de(p.ppm)}</b>`)}</div>
+    <div class="card"><h3>Größter Flop</h3><p class="cap">Wenigste Punkte der Saison</p>${li5(flop, p => `<b class="big d">${p.pts}</b>`)}</div>
+    <div class="card"><h3>Teuerster Irrtum</h3><p class="cap">Minuspunkte × Zahl der Teams, die ihn haben</p>${li5(dmg, p => `<b class="big d">${p.pts * p.own.length}</b>`)}</div>
+  </div>
+  <div class="card"><h3>Alle Spieler</h3><p class="cap">${P.length} Spieler aus dem Tab „Spieler“ · Spaltenkopf anklicken zum Sortieren · „In Teams“ überfahren zeigt die Teams</p>
+  <div class="tools"><input id="q" type="search" placeholder="Spieler oder Verein suchen" value="${esc(pst.q)}">
+  <div class="seg" id="pseg">${['Alle', 'Torhüter', 'Feldspieler'].map(v => `<button data-p="${v}" aria-pressed="${v === pst.pos}">${v}</button>`).join('')}</div></div>
+  <div class="scroll"><table id="ptab"><thead><tr>${cols.map(c => `<th class="${c[2] || ''}" data-k="${c[0]}">${c[1]}</th>`).join('')}</tr></thead><tbody></tbody></table></div></div></div>`;
+  const body = document.querySelector('#ptab tbody');
+  const render = () => {
+    const q = pst.q.toLowerCase();
+    const rows = P.filter(p => (pst.pos === 'Alle' || p.pos === pst.pos) && (!q || (p.name + ' ' + p.club).toLowerCase().includes(q)))
+      .sort((a, b) => { const k = pst.k, va = k === 'ownN' ? a.own.length : a[k], vb = k === 'ownN' ? b.own.length : b[k];
+        if (va == null) return 1; if (vb == null) return -1;
+        return (typeof va === 'string' ? va.localeCompare(vb, 'de') : va - vb) * pst.dir; });
+    body.innerHTML = rows.map(p => `<tr${mine && p.own.includes(mine) ? ' class="mine"' : ''}><td class="l"><b style="font-weight:600">${esc(p.name)}</b></td><td class="l">${esc(p.club)}</td><td class="l small">${pos(p.pos)}</td>
+      <td>${de(p.price)}</td><td>${p.eins}</td><td>${de(p.avg, 2)}</td><td>${p.tore}</td><td class="big">${p.pts}</td><td>${de(p.ppm)}</td>
+      <td title="${esc(p.own.map(t => nm(t)).join(', '))}">${p.own.length || '<span class="e">–</span>'}</td><td style="${heat(p.last)}">${p.lastNote != null ? `${p.last} <span class="small">(${de(p.lastNote)})</span>` : '<span class="e">–</span>'}</td></tr>`).join('');
+    document.querySelectorAll('#ptab th').forEach(th => th.dataset.k === pst.k ? th.setAttribute('aria-sort', pst.dir < 0 ? 'descending' : 'ascending') : th.removeAttribute('aria-sort'));
+  };
+  document.querySelector('#ptab thead').addEventListener('click', e => { const th = e.target.closest('th'); if (!th) return;
+    const k = th.dataset.k; pst.dir = pst.k === k ? -pst.dir : (['name', 'club', 'pos', 'avg'].includes(k) ? 1 : -1); pst.k = k; render(); });
+  document.getElementById('q').addEventListener('input', e => { pst.q = e.target.value; render(); });
+  document.getElementById('pseg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pst.pos = b.dataset.p;
+    document.querySelectorAll('#pseg button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
+  render();
+}
+
+/* ---------- Rekorde ---------- */
+function streak(t, ok) { let best = 0, cur = 0, end = -1; t.pts.forEach((_, m) => { cur = ok(t, m) ? cur + 1 : 0; if (cur > best) { best = cur; end = m; } }); return {n: best, from: end - best + 2, to: end + 1}; }
+function bestOf(list, key) { const mx = Math.max(...list.map(key)); return {mx, w: list.filter(x => key(x) === mx)}; }
+function viewRekorde() {
+  const cells = T.flatMap(t => t.pts.map((p, m) => ({t, m, p})));
+  const hi = bestOf(cells, c => c.p), lo = bestOf(cells, c => -c.p);
+  const wins = T.map(t => ({t, n: Array.from({length: N}, (_, m) => m).filter(m => winners(m).w.includes(t)).length}));
+  const mw = bestOf(wins, x => x.n);
+  const top = T.map(t => ({t, s: streak(t, (t, m) => t.rk[m] === 1)})), tp = bestOf(top, x => x.s.n);
+  const noMin = T.map(t => ({t, s: streak(t, (t, m) => t.pts[m] >= 0)})), np = bestOf(noMin, x => x.s.n);
+  const jumps = T.flatMap(t => t.pts.map((_, m) => m ? {t, m, d: t.rk[m - 1] - t.rk[m]} : null).filter(Boolean));
+  const ju = bestOf(jumps, x => x.d), fa = bestOf(jumps, x => -x.d);
+  const pc = P.flatMap(p => p.g.map((g, m) => ({p, m, v: g[2]}))), bp = bestOf(pc, x => x.v);
+  const avg = Array.from({length: N}, (_, m) => ({m, a: sum(T.map(t => t.pts[m])) / T.length})), ba = bestOf(avg, x => x.a), wa = bestOf(avg, x => -x.a);
+  const cut = arr => arr.length > 3 ? arr.slice(0, 3).join(', ') + ` und ${arr.length - 3} weitere` : arr.join(', ');
+  const tl = a => cut(a.map(x => esc(nm(x.t))));
+  const uq = arr => cut([...new Set(arr)]);
+  const rec = (lbl, num, who, det) => `<div class="rec"><small>${lbl}</small><span class="num">${num}</span><b>${who}</b><span>${det}</span></div>`;
+  const mds = a => [...new Set(a.map(x => x.m + 1))].join('., ') + '. Spieltag';
+  main.innerHTML = `<div class="stack"><div><h2>Rekorde ${esc(S.saison)}</h2><p class="cap">Stand nach dem ${N}. Spieltag</p></div>
+  <div class="recs">
+    ${rec('Höchste Punktzahl an einem Spieltag', hi.mx, tl(hi.w), mds(hi.w))}
+    ${rec('Niedrigste Punktzahl an einem Spieltag', -lo.mx, tl(lo.w), mds(lo.w))}
+    ${rec('Meiste Spieltagssiege', mw.mx, tl(mw.w), 'geteilte Siege zählen mit')}
+    ${rec('Längste Serie an der Spitze', tp.mx + ' Sp.', tl(tp.w), uq(tp.w.map(x => `${x.s.from}.–${x.s.to}.`)) + ' Spieltag')}
+    ${rec('Längste Serie ohne Minus-Spieltag', np.mx + ' Sp.', tl(np.w), uq(np.w.map(x => `${x.s.from}.–${x.s.to}.`)) + ' Spieltag')}
+    ${rec('Größter Sprung nach oben', '▲ ' + ju.mx, tl(ju.w), ju.w.map(x => `${x.t.rk[x.m - 1]}. → ${x.t.rk[x.m]}. am ${x.m + 1}. Sp.`).join(', '))}
+    ${rec('Tiefster Absturz', '▼ ' + fa.mx, tl(fa.w), fa.w.map(x => `${x.t.rk[x.m - 1]}. → ${x.t.rk[x.m]}. am ${x.m + 1}. Sp.`).join(', '))}
+    ${rec('Bester Spieler an einem Spieltag', bp.mx, cut(bp.w.map(x => esc(x.p.name))), bp.w.length > 3 ? '' : bp.w.map(x => `${esc(x.p.club)}, ${x.m + 1}. Sp., in ${x.p.own.length} Teams`).join(' · '))}
+    ${rec('Stärkster Spieltag der Liga', de(ba.mx), 'Ø Punkte aller Teams', mds(ba.w))}
+    ${rec('Schwächster Spieltag der Liga', de(-wa.mx), 'Ø Punkte aller Teams', mds(wa.w))}
+  </div>
+  <div class="card"><h3>Glückspilz und Pechvogel</h3><p class="cap">Größter Sprung nach oben und tiefster Absturz in der Gesamttabelle je Spieltag</p>
+  <div class="scroll"><table><thead><tr><th class="l">Sp.</th><th class="l">Glückspilz</th><th></th><th class="l">Pechvogel</th><th></th></tr></thead><tbody>
+  ${Array.from({length: N - 1}, (_, k) => N - 1 - k).map(m => { const l = lp(m); return `<tr><td class="l e">${m + 1}.</td><td class="l">${esc(names(l.luck))}</td><td class="u">▲${l.mx}</td><td class="l">${esc(names(l.bad))}</td><td class="d">▼${-l.mn}</td></tr>`; }).join('')}
+  </tbody></table></div></div></div>`;
+}
+
+/* ---------- Elf des Spieltags & Ideal-Elf ---------- */
+function elf(m) {
+  const pl = P.filter(p => playedAt(p, m));
+  const s = (a, b) => b.g[m][2] - a.g[m][2] || (a.g[m][0] ?? 9) - (b.g[m][0] ?? 9);
+  return {tw: pl.filter(p => p.pos === 'Torhüter').sort(s).slice(0, 1), fs: pl.filter(p => p.pos !== 'Torhüter').sort(s).slice(0, 10)};
+}
+function ideal() { // 1 TW + 10 FS, Preis ≤ Startbudget, maximale Saisonpunkte
+  const B = Math.round(S.budget * 10), F = P.filter(p => p.pos !== 'Torhüter'), n = F.length, SZ = B + 1;
+  const dp = Array.from({length: 11}, (_, k) => new Float64Array(SZ).fill(k ? -1e9 : 0));
+  const take = new Uint8Array(n * 11 * SZ);
+  F.forEach((p, i) => { const c = Math.round(p.price * 10);
+    for (let k = 10; k >= 1; k--) for (let b = B; b >= c; b--) { const v = dp[k - 1][b - c] + p.pts; if (v > dp[k][b]) { dp[k][b] = v; take[(i * 11 + k) * SZ + b] = 1; } } });
+  let best = null;
+  P.filter(p => p.pos === 'Torhüter').forEach(t => { const c = Math.round(t.price * 10); if (c > B) return; const v = dp[10][B - c] + t.pts; if (!best || v > best.v) best = {v, t, cap: B - c}; });
+  if (!best || best.v < -1e8) return null;
+  const fs = []; let k = 10, b = best.cap;
+  for (let i = n - 1; i >= 0 && k > 0; i--) if (take[(i * 11 + k) * SZ + b]) { fs.push(F[i]); b -= Math.round(F[i].price * 10); k--; }
+  return {tw: best.t, fs: fs.sort((a, b) => b.pts - a.pts), pts: best.v};
+}
+const card = (p, v, sub) => `<div class="pc${mine && p.own.includes(mine) ? ' mine' : ''}"><span class="num">${v}</span><b>${esc(p.name)}</b><span>${esc(p.club)}${sub ? ' · ' + sub : ''}</span><span title="${esc(p.own.map(t => nm(t)).join(', '))}">in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}</span></div>`;
+const formation = (tw, fs, v, sub) => `<div class="pitch"><div class="ln">${fs.slice(0, 3).map(p => card(p, v(p), sub(p))).join('')}</div><div class="ln">${fs.slice(3, 7).map(p => card(p, v(p), sub(p))).join('')}</div><div class="ln">${fs.slice(7, 10).map(p => card(p, v(p), sub(p))).join('')}</div><div class="ln">${tw.map(p => card(p, v(p), sub(p))).join('')}</div></div>`;
+
+function viewElf() {
+  idealCache ??= ideal();
+  const I = idealCache;
+  const pct = I ? order.map(t => ({t, p: t.cum[L] / I.pts * 100})) : [];
+  main.innerHTML = `<div class="stack"><div class="cols">
+    <div class="card"><div class="row2"><h3>Elf des Spieltags</h3><select class="sel" id="emd">${mdOpts(elfMd)}</select></div>
+      <p class="cap">Bester Torhüter und die 10 besten Feldspieler · gelber Rahmen: in Meinem Team</p><div id="elf"></div><div id="elfT" style="margin-top:14px"></div></div>
+    <div class="card"><h3>Ideal-Elf der Saison</h3>
+      <p class="cap">Die punktbeste Aufstellung im Nachhinein: 1 Torhüter + 10 Feldspieler für zusammen höchstens ${de(S.budget, 0)} Mio €, aus allen Spielern im Tab „Spieler“</p>
+      ${I ? `<div class="kpis" style="margin:0 0 12px"><div class="kpi"><small>Punkte</small><span class="num">${I.pts}</span></div><div class="kpi"><small>Kaderwert</small><span class="num">${de(I.tw.price + sum(I.fs.map(p => p.price)))}</span> <span class="small">Mio €</span></div></div>
+      ${formation([I.tw], I.fs, p => p.pts, p => de(p.price) + ' Mio')}` : '<p>Keine gültige Aufstellung gefunden.</p>'}</div>
+  </div>
+  ${I ? `<div class="card"><h3>Wie nah dran ist jedes Team?</h3><p class="cap">Gesamtpunkte in Prozent der Ideal-Elf (${I.pts} Punkte)</p><div class="bars">
+    ${pct.map(x => `<div class="r${isMine(x.t) ? ' mine' : ''}"><span class="t" title="${esc(nm(x.t))}">${x.t.rk[L]}. ${esc(nm(x.t))}</span><span><i style="width:${Math.max(0, Math.min(100, x.p)).toFixed(1)}%"></i></span><b>${de(x.p, 0)} %</b></div>`).join('')}</div></div>` : ''}</div>`;
+  const draw = () => {
+    const e = elf(elfMd), all = [...e.tw, ...e.fs];
+    document.getElementById('elf').innerHTML = formation(e.tw, e.fs, p => p.g[elfMd][2], p => p.g[elfMd][0] != null ? 'Note ' + de(p.g[elfMd][0]) : '');
+    const cnt = T.map(t => ({t, n: all.filter(p => p.own.includes(t)).length})).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 5);
+    document.getElementById('elfT').innerHTML = `<b>Die meisten Spieler dieser Elf hatten</b><ol class="rank5">${cnt.map(x => `<li><span class="w">${esc(nm(x.t))}</span><b>${x.n}</b></li>`).join('')}</ol>`;
+  };
+  document.getElementById('emd').addEventListener('change', e => { elfMd = +e.target.value; draw(); });
+  draw();
+}
+
+/* ---------- Vergleich ---------- */
+const famOf = t => D.familie[t.manager] || persons(t.manager)[0].split(/\s+/).pop();
+
+function viewVergleich() {
+  vsA ??= mine || order[0]; vsB ??= order.find(t => t !== vsA);
+  const opts = s => order.map(t => `<option value="${t.no}"${t === s ? ' selected' : ''}>${t.rk[L]}. ${esc(nm(t))}</option>`).join('');
+  const owned = P.filter(p => p.own.length).sort((a, b) => b.own.length - a.own.length || a.name.localeCompare(b.name, 'de'));
+  wifName ??= owned[0].name + '|' + owned[0].club;
+  const fam = {}; T.forEach(t => (fam[famOf(t)] ??= []).push(t));
+  const fams = Object.entries(fam).filter(([, a]) => a.length > 1).map(([f, a]) => ({f, a, s: sum(a.map(t => t.cum[L])), avg: sum(a.map(t => t.cum[L])) / a.length})).sort((x, y) => y.avg - x.avg);
+  const fmx = Math.max(...fams.map(x => x.avg), 1), single = Object.values(fam).filter(a => a.length === 1).length;
+  main.innerHTML = `<div class="stack">
+  <div class="card"><div class="row2"><h3>Direktvergleich</h3><span><select class="sel" id="va">${opts(vsA)}</select> gegen <select class="sel" id="vb">${opts(vsB)}</select></span></div><div id="vsOut" style="margin-top:16px"></div></div>
+  <div class="cols">
+    <div class="card"><div class="row2"><h3>Was wäre, wenn …</h3></div><p class="cap">… ein Spieler in keinem Team gewesen wäre? Seine Punkte werden bei allen Teams abgezogen, die ihn haben. Vereinfacht: Minuspunkte nach Achims Regeln werden nicht neu berechnet.</p>
+      <select class="sel" id="wif">${owned.map(p => `<option value="${esc(p.name + '|' + p.club)}"${p.name + '|' + p.club === wifName ? ' selected' : ''}>${esc(p.name)} (${esc(p.club)}) · ${p.pts} Pkt. · in ${p.own.length} Teams</option>`).join('')}</select>
+      <div class="scroll" style="margin-top:12px"><table><thead><tr><th class="l">Pl.</th><th class="l">vorher</th><th class="l">Team</th><th>Punkte</th><th>Δ</th></tr></thead><tbody id="wifT"></tbody></table></div></div>
+    <div class="card"><h3>Familienwertung</h3><p class="cap">Ø Gesamtpunkte je Familie (Nachname des Managers), nur Familien mit mindestens 2 Teams · ${single} Einzelstarter nicht gewertet</p>
+      ${fams.map((x, i) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row2"><b>${i + 1}. Familie ${esc(x.f)}</b><span class="big">${de(x.avg, 1)}</span></div>
+        <div style="height:10px;background:var(--soft);border-radius:5px;margin:6px 0"><div style="height:10px;width:${(x.avg / fmx * 100).toFixed(1)}%;background:var(--pitch);border-radius:5px"></div></div>
+        <span class="small">${x.a.length} Teams · zusammen ${x.s} Pkt. · ${x.a.sort((p, q) => p.rk[L] - q.rk[L]).map(t => `${esc(t.manager)} (${t.rk[L]}.)`).join(', ')}</span></div>`).join('')}</div>
+  </div></div>`;
+  const vsDraw = () => {
+    const a = vsA, b = vsB, md = Array.from({length: N}, (_, m) => m);
+    const wa = md.filter(m => a.pts[m] > b.pts[m]).length, wb = md.filter(m => b.pts[m] > a.pts[m]).length;
+    const key = p => p.name + '|' + p.club, ka = new Set(a.players.map(key)), kb = new Set(b.players.map(key));
+    const both = a.players.filter(p => kb.has(key(p))), oa = a.players.filter(p => !kb.has(key(p))), ob = b.players.filter(p => !ka.has(key(p)));
+    const pl = list => `<ul class="plist">${list.map(p => `<li><span>${esc(p.name)} <span class="small">${esc(p.club)}</span></span><b>${sum(p.pts)}</b></li>`).join('') || '<li class="e">–</li>'}</ul>`;
+    const diffs = md.map(m => a.pts[m] - b.pts[m]), dm = Math.max(1, ...diffs.map(Math.abs));
+    const bars = `<div style="display:flex;gap:4px;align-items:center;height:136px;margin:10px 0">${diffs.map((d, m) => `<div title="${m + 1}. Sp.: ${a.pts[m]} : ${b.pts[m]}" style="flex:1;height:136px;position:relative"><div style="position:absolute;left:0;right:0;${d >= 0 ? `bottom:60px;height:${d / dm * 56}px;background:var(--pitch)` : `top:60px;height:${-d / dm * 56}px;background:var(--b)`};border-radius:2px"></div><span style="position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:10px;color:var(--mut)">${m + 1}</span></div>`).join('')}</div>`;
+    document.getElementById('vsOut').innerHTML = `<div class="vs"><div><span class="num a">${a.cum[L]}</span><b>${esc(nm(a))}</b><span class="small">${esc(nm2(a))} · Platz ${a.rk[L]}</span></div>
+      <div class="small">Spieltage gewonnen<br><span class="big a" style="color:var(--pitch)">${wa}</span> : <span class="big" style="color:var(--b)">${wb}</span><br>${N - wa - wb} unentschieden</div>
+      <div><span class="num b">${b.cum[L]}</span><b>${esc(nm(b))}</b><span class="small">${esc(nm2(b))} · Platz ${b.rk[L]}</span></div></div>
+      <p class="cap" style="margin-top:14px">Punktdifferenz je Spieltag · grün nach oben = ${esc(nm(a))} besser, orange nach unten = ${esc(nm(b))} besser</p>${bars}
+      <div class="three"><div><b>Nur ${esc(nm(a))}</b> <span class="small">(${sum(oa.map(p => sum(p.pts)))} Pkt.)</span>${pl(oa)}</div><div><b>Gemeinsame Spieler</b> <span class="small">(${both.length})</span>${pl(both)}</div><div><b>Nur ${esc(nm(b))}</b> <span class="small">(${sum(ob.map(p => sum(p.pts)))} Pkt.)</span>${pl(ob)}</div></div>`;
+  };
+  document.getElementById('va').addEventListener('change', e => { vsA = byNo(e.target.value); vsDraw(); });
+  document.getElementById('vb').addEventListener('change', e => { vsB = byNo(e.target.value); vsDraw(); });
+  const wifDraw = () => {
+    const [pn, cl] = wifName.split('|');
+    const res = T.map(t => { const p = t.players.find(p => p.name === pn && p.club === cl); return {t, pts: t.cum[L] - (p ? sum(p.pts) : 0), d: p ? -sum(p.pts) : 0}; });
+    res.forEach(r => r.rk = 1 + res.filter(o => o.pts > r.pts).length);
+    document.getElementById('wifT').innerHTML = res.sort((a, b) => a.rk - b.rk || a.t.no - b.t.no).map(r => { const ch = r.rk - r.t.rk[L];
+      return `<tr class="${r.d ? 'chg' : ''}${isMine(r.t) ? ' mine' : ''}"><td class="l big">${r.rk}.</td><td class="l small">${r.t.rk[L]}. ${ch < 0 ? `<span class="u">▲${-ch}</span>` : ch > 0 ? `<span class="d">▼${ch}</span>` : ''}</td><td class="l">${esc(nm(r.t))}</td><td class="big">${r.pts}</td><td class="small">${r.d ? sg(r.d) : ''}</td></tr>`; }).join('');
+  };
+  document.getElementById('wif').addEventListener('change', e => { wifName = e.target.value; wifDraw(); });
+  vsDraw(); wifDraw();
+}
+
+/* ---------- Bar-Chart-Race ---------- */
+function viewRace() {
+  const RH = 24;
+  main.innerHTML = `<div class="card"><div class="row2"><h3>Bar-Chart-Race ${esc(S.saison)}</h3>
+    <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" id="play">▶ Abspielen</button>
+    <select class="sel" id="spd"><option value="0.5">langsam</option><option value="1" selected>normal</option><option value="2">schnell</option></select></span></div>
+    <div class="row2" style="margin-top:12px"><span class="rbig" id="rmd">1.</span><input type="range" id="rs" min="0" max="${L}" step="0.01" value="0" aria-label="Spieltag"></div>
+    <p class="cap">Gesamtpunkte nach dem Spieltag${mine ? ' · orange: Mein Team' : ''}</p>
+    <div id="race" style="height:${T.length * RH}px">${T.map(t => `<div class="rb${isMine(t) ? ' mine' : ''}" data-no="${t.no}"><div class="bar"></div><span class="lab">${esc(nm(t))}</span><span class="val"></span></div>`).join('')}</div></div>`;
+  const els = [...document.querySelectorAll('.rb')].map(el => ({el, t: byNo(el.dataset.no), bar: el.querySelector('.bar'), val: el.querySelector('.val'), y: null, w: null}));
+  const rs = document.getElementById('rs'), rmd = document.getElementById('rmd'), btn = document.getElementById('play');
+  const lo = Math.min(0, ...T.flatMap(t => t.cum)), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let f = 0, playing = false, last = 0, raf = 0, hiS = null;
+  // Zielposition und -breite je Frame berechnen; angezeigte Werte gleiten weich dorthin
+  const frame = ts => {
+    const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
+    if (playing) { f = Math.min(L, f + dt * 0.9 * +document.getElementById('spd').value); if (f >= L) stop(); rs.value = f; }
+    const m0 = Math.floor(f), m1 = Math.min(L, m0 + 1), a = f - m0;
+    const v = els.map(e => ({e, v: e.t.cum[m0] * (1 - a) + e.t.cum[m1] * a})).sort((x, y) => y.v - x.v);
+    const hi = Math.max(1, v[0].v), k = still ? 1 : Math.min(1, dt * 7);
+    hiS = hiS == null || still ? hi : hiS + (hi - hiS) * k;
+    v.forEach((x, i) => { const e = x.e, ty = i * RH;
+      e.y = e.y == null ? ty : e.y + (ty - e.y) * k;
+      e.w = e.w == null ? x.v : e.w + (x.v - e.w) * k;
+      e.el.style.transform = `translateY(${e.y.toFixed(1)}px)`;
+      e.el.style.zIndex = 100 - i;
+      e.bar.style.width = `calc(${Math.max(0, (e.w - lo) / (hiS - lo) * 86).toFixed(2)}% + 2px)`;
+      e.val.textContent = Math.round(e.w);
+      e.el.classList.toggle('top', i < 3); });
+    rmd.textContent = `${Math.round(f) + 1}. Spieltag`;
+    raf = requestAnimationFrame(frame);
+  };
+  const stop = () => { playing = false; btn.textContent = '▶ Abspielen'; };
+  btn.addEventListener('click', () => { if (playing) return stop(); if (f >= L) f = 0; playing = true; btn.textContent = '❚❚ Pause'; });
+  rs.addEventListener('input', () => { stop(); f = +rs.value; });
+  cleanup.push(() => cancelAnimationFrame(raf));
+  raf = requestAnimationFrame(frame);
+}
+
+/* ---------- Spieltagsbericht ---------- */
+
+function report(m) {
+  const w = winners(m), l = lp(m), e = elf(m), star = [...e.tw, ...e.fs].sort((a, b) => b.g[m][2] - a.g[m][2])[0];
+  const ord = [...T].sort((a, b) => a.rk[m] - b.rk[m] || a.no - b.no), last = ord[ord.length - 1];
+  const lines = [`⚽ Managerspiel ${S.saison} – ${m + 1}. Spieltag`, '',
+    `🏆 Spieltagssieger: ${names(w.w)} mit ${w.mx} Punkten`,
+    `📊 Spitze: ${ord.slice(0, 3).map(t => `${t.rk[m]}. ${nm(t)} (${t.cum[m]})`).join(', ')}`];
+  if (l) lines.push(`🍀 Glückspilz: ${names(l.luck)} (▲${l.mx})`, `🌧️ Pechvogel: ${names(l.bad)} (▼${-l.mn})`);
+  if (star) lines.push(`⭐ Spieler des Spieltags: ${star.name} (${star.club}) mit ${star.g[m][2]} Punkten, in ${star.own.length} Team${star.own.length === 1 ? '' : 's'}`);
+  lines.push(`🔦 Rote Laterne: ${nm(last)} (${last.cum[m]})`);
+  if (mine) lines.push('', `Mein Team: ${nm(mine)} – Platz ${mine.rk[m]}, ${sg(mine.pts[m])} am Spieltag`);
+  return {text: lines.join('\n'), w, l, star, ord, m};
+}
+function drawReport(cv, r) {
+  const W = 1080, H = 1350, x = cv.getContext('2d'); cv.width = W; cv.height = H;
+  const F = (w, s) => `${w} ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`, I = (w, s) => `${w} ${s}px Inter, Arial, sans-serif`;
+  const fit = (t, max) => { if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+  x.fillStyle = '#f4f6f3'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < W; i += 140) { x.fillStyle = '#0e5a36'; x.fillRect(i, 0, 70, 250); x.fillStyle = '#0b4a2c'; x.fillRect(i + 70, 0, 70, 250); }
+  x.fillStyle = '#fff'; x.font = I(500, 34); x.fillText(`Managerspiel ${S.saison}`, 60, 90);
+  x.font = F(800, 110); x.fillText(`${r.m + 1}. Spieltag`, 60, 205);
+  x.fillStyle = '#ffd23f'; x.beginPath(); x.roundRect(60, 290, W - 120, 170, 18); x.fill();
+  x.fillStyle = '#1a1400'; x.font = I(600, 28); x.fillText(r.w.w.length > 1 ? 'Spieltagssieger (geteilt)' : 'Spieltagssieger', 96, 340);
+  x.font = F(800, 64); x.fillText(fit(names(r.w.w), W - 380), 96, 420); x.textAlign = 'right'; x.font = F(800, 96); x.fillText(r.w.mx, W - 96, 425); x.textAlign = 'left';
+  x.fillStyle = '#14201a'; x.font = F(700, 48); x.fillText('Tabelle', 60, 540);
+  r.ord.slice(0, 10).forEach((t, i) => { const y = 600 + i * 52, d = r.m ? t.rk[r.m - 1] - t.rk[r.m] : 0;
+    x.fillStyle = i % 2 ? '#f4f6f3' : '#fff'; x.fillRect(60, y - 36, W - 120, 52);
+    x.fillStyle = '#14201a'; x.font = F(700, 36); x.fillText(t.rk[r.m] + '.', 80, y);
+    x.font = I(600, 24); x.fillStyle = d > 0 ? '#127a45' : d < 0 ? '#c0262d' : '#66756c'; x.fillText(d > 0 ? '▲' + d : d < 0 ? '▼' + -d : '–', 150, y - 4);
+    x.fillStyle = '#14201a'; x.font = I(500, 28); x.fillText(fit(nm(t), 600), 230, y - 2);
+    x.textAlign = 'right'; x.font = F(700, 38); x.fillText(t.cum[r.m], W - 80, y); x.textAlign = 'left'; });
+  let y = 1160;
+  x.font = I(500, 26);
+  const row = (lbl, val, col) => { x.fillStyle = '#66756c'; x.fillText(lbl, 60, y); x.fillStyle = col; x.font = I(700, 28); x.fillText(fit(val, W - 340), 300, y); x.font = I(500, 26); y += 48; };
+  if (r.l) { row('Glückspilz', `${names(r.l.luck)} ▲${r.l.mx}`, '#127a45'); row('Pechvogel', `${names(r.l.bad)} ▼${-r.l.mn}`, '#c0262d'); }
+  if (r.star) row('Spieler des Tages', `${r.star.name} (${r.star.club}) · ${r.star.g[r.m][2]} Pkt.`, '#14201a');
+}
+function viewBericht() {
+  main.innerHTML = `<div class="card" style="max-width:760px"><div class="row2"><h3>Spieltagsbericht</h3>
+    <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select class="sel" id="rmdS">${mdOpts(repMd)}</select><a class="btn" id="dl" download>Bild herunterladen</a></span></div>
+    <p class="cap">1080 × 1350 Pixel, passt in WhatsApp und Instagram</p><canvas id="rcv" style="max-width:560px"></canvas></div>`;
+  const cv = document.getElementById('rcv');
+  const draw = () => { drawReport(cv, report(repMd));
+    const a = document.getElementById('dl'); a.href = cv.toDataURL('image/png'); a.download = `Managerspiel_${repMd + 1}_Spieltag.png`; };
+  document.getElementById('rmdS').addEventListener('change', e => { repMd = +e.target.value; draw(); });
+  draw();
+  if (document.fonts) document.fonts.ready.then(() => { if (document.getElementById('rcv') === cv) draw(); });
+}
+
+/* ---------- Geschichte ---------- */
+// Platzierungen je Saison: aus Achims Excel, wo vorhanden (Teamebene), sonst aus den Punkten der ewigen Tabelle
+let HIST;
+function hist() {
+  if (HIST) return HIST;
+  const E = D.ewige, short = x => x.slice(2, 4) + '/' + x.slice(5, 7);
+  const seasons = E.cols.map((c, j) => {
+    const full = SEAS.find((x, i) => i > 0 && short(x.saison) === c);
+    let places = {}, champ;
+    if (full) {
+      const tm = [...full.teams].map(t => ({t, p: sum(t.pts)})).sort((a, b) => b.p - a.p);
+      tm.forEach(x => { const r = 1 + tm.filter(o => o.p > x.p).length; x.r = r; persons(x.t.manager).forEach(n => places[n] = r); });
+      champ = tm.filter(x => x.r === 1).map(x => ({who: x.t.manager, team: x.t.team, pts: x.p}));
+    } else {
+      const v = E.people.filter(p => p.pts[j] != null).map(p => ({n: p.name, p: p.pts[j]}));
+      v.forEach(x => places[x.n] = 1 + v.filter(o => o.p > x.p).length);
+      champ = v.filter(x => places[x.n] === 1).map(x => ({who: x.n, team: '', pts: x.p}));
+    }
+    return {c, full, places, champ, n: Object.keys(places).length};
+  });
+  const people = E.people.map(p => {
+    const pl = seasons.map(x => x.places[p.name]).filter(Boolean), vals = p.pts.filter(v => v != null);
+    return {...p, jahre: vals.length, total: sum(vals), avg: vals.length ? sum(vals) / vals.length : 0, titel: pl.filter(r => r === 1).length,
+      podest: pl.filter(r => r <= 3).length, best: pl.length ? Math.min(...pl) : null, avgPl: pl.length ? sum(pl) / pl.length : null};
+  });
+  return HIST = {seasons, people};
+}
+let ewSort = 'total';
+function viewGeschichte() {
+  const H = hist(), E = D.ewige, me = myPerson();
+  const cur = SEAS[0];
+  const curOrd = [...cur.teams].sort((a, b) => sum(b.pts) - sum(a.pts));
+  const vmax = Math.max(...E.people.flatMap(p => p.pts.filter(v => v != null)));
+  const cell = (v, r) => v == null ? '<td></td>' : `<td style="${r === 1 ? 'background:var(--acc);font-weight:700' : v < 0 ? 'color:var(--down)' : `background:rgba(18,122,69,${(Math.max(0, v) / vmax * 0.35).toFixed(2)})`}">${v}</td>`;
+  main.innerHTML = `<div class="stack"><div><h2>Geschichte des Managerspiels</h2><p class="cap">${H.seasons.length} abgeschlossene Saisons seit ${esc(E.cols[0])} · ${E.people.length} Managerinnen und Manager</p></div>
+  <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)">
+    <div class="card"><h3>Meisterliste</h3><p class="cap">Platz 1 jeder Saison · ab ${esc(H.seasons.find(x => x.full)?.c || '')} mit Teamnamen aus Achims Auswertung, davor aus der ewigen Tabelle</p>
+      <div class="scroll"><table><thead><tr><th class="l">Saison</th><th class="l">Meister</th><th>Punkte</th></tr></thead><tbody>
+      <tr><td class="l"><b>${esc(cur.saison)}</b></td><td class="l e">läuft · vorn: ${esc(curOrd[0].manager)}</td><td class="e">${sum(curOrd[0].pts)}</td></tr>
+      ${[...H.seasons].reverse().map(x => `<tr${x.champ.some(c => persons(c.who).includes(me)) ? ' class="mine"' : ''}><td class="l"><b>${esc(x.c)}</b></td><td class="l">${x.champ.map(c => `${esc(c.who)}${c.team ? ` <span class="small">${esc(c.team)}</span>` : ''}`).join(', ')}</td><td class="big">${x.champ[0]?.pts ?? ''}</td></tr>`).join('')}
+      </tbody></table></div></div>
+    <div class="card"><h3>Die meisten Titel</h3><p class="cap">Meisterschaften, dahinter die Zahl der Podestplätze</p><div class="bars" style="--c3:110px">
+      ${H.people.filter(p => p.titel).sort((a, b) => b.titel - a.titel || b.podest - a.podest).map(p => `<div class="r${p.name === me ? ' mine' : ''}"><span class="t">${esc(p.name)}</span><span style="display:flex;gap:3px">${'<i style="width:22px;background:var(--acc);border-radius:4px"></i>'.repeat(p.titel)}</span><b>${p.titel}× <span class="small">${p.podest} Podest</span></b></div>`).join('')}
+    </div></div>
+  </div>
+  <div class="card"><div class="row2"><h3>Ewige Tabelle</h3>
+    <div class="seg" id="ews">${[['total', 'Punkte'], ['titel', 'Titel'], ['avg', 'Ø Punkte'], ['jahre', 'Saisons']].map(([k, l]) => `<button data-k="${k}" aria-pressed="${k === ewSort}">${l}</button>`).join('')}</div></div>
+    <p class="cap">Punkte je Saison wie in Achims ewiger Tabelle · gelb = Meister · Spielgemeinschaften zählen mit halber Punktzahl · laufende Saison noch nicht enthalten</p>
+    <div class="scroll"><table id="ewt" style="font-size:13px"></table></div></div></div>`;
+  const draw = () => {
+    const rows = [...H.people].sort((a, b) => (b[ewSort] - a[ewSort]) || (b.total - a.total));
+    document.getElementById('ewt').innerHTML = `<thead><tr><th class="l">#</th><th class="l">Manager</th><th>Saisons</th><th>Punkte</th><th>Ø</th><th>Titel</th><th>Podest</th><th>Bester</th>${E.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
+      rows.map((p, i) => `<tr${p.name === me ? ' class="mine"' : ''}><td class="l e">${i + 1}.</td><td class="l"><b style="font-weight:600">${esc(p.name)}</b></td><td>${p.jahre}</td><td class="big">${p.total.toLocaleString('de-DE')}</td><td>${de(p.avg, 0)}</td><td class="big">${p.titel || ''}</td><td>${p.podest || ''}</td><td>${p.best ? p.best + '.' : ''}</td>${p.pts.map((v, j) => cell(v, H.seasons[j].places[p.name])).join('')}</tr>`).join('') + '</tbody>';
+  };
+  document.getElementById('ews').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ewSort = b.dataset.k;
+    document.querySelectorAll('#ews button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  draw();
+}
+
+function route() {
+  cleanup.forEach(f => f()); cleanup = [];
+  let h = location.hash.slice(1);
+  if (!h) h = mine ? 'team-' + mine.no : 'tabelle';
+  if (h.startsWith('team-') && !byNo(h.slice(5))) h = 'tabelle';
+  nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === h));
+  const V = {tabelle: viewTabelle, spieler: viewSpieler, rekorde: viewRekorde, elf: viewElf, vergleich: viewVergleich, race: viewRace, bericht: viewBericht, geschichte: viewGeschichte};
+  if (h.startsWith('team-')) viewTeam(+h.slice(5)); else (V[h] || viewTabelle)();
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+loadSeason(0); chrome(); route();
+}
+</script>
+</body>
+</html>
