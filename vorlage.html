@@ -157,7 +157,7 @@ tr.champ td{background:#fff6d6}
 <body>
 <header>
   <button id="menuBtn" class="mbtn" aria-label="Menü öffnen" aria-expanded="false">☰</button>
-  <img id="hlogo" alt="" src="__HLOGO__"><h1 id="title">Achims Kicker-Managerspiel</h1>
+  <img id="hlogo" alt="" src="__HLOGO__"><h1 id="title"><small>Achims</small>Kicker-Managerspiel</h1>
   <span class="hsum"><button class="hx" id="hprev" aria-label="Vorheriger Spieltag">‹</button><select id="hmd" aria-label="Spieltag"></select><button class="hx" id="hnext" aria-label="Nächster Spieltag">›</button></span>
   <button id="nowBtn" class="nowb" hidden title="Zur laufenden Saison und zum neuesten Spieltag"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 5l8 7-8 7z M14 5l8 7-8 7z" fill="currentColor"/></svg><span class="nl">Zum aktuellen</span><b id="nowMd" class="nl"></b><span class="nl"> Spieltag</span><span class="ml">Aktuell</span></button>
   <div id="hctl" class="hctl">
@@ -388,8 +388,9 @@ body.sheetopen{overflow:hidden}
 @media(min-width:821px){.nowb{flex:none}}
 @media(min-width:821px) and (max-width:1640px){header .st{display:none}.nowb .nl{display:none}.nowb .ml{display:inline}}
 @media(min-width:821px) and (max-width:1420px){header h1{font-size:24px}header .mylbl span{display:none}header label select{max-width:160px}header{gap:12px}}
-@media(min-width:821px) and (max-width:1220px){header h1{display:none}#hlogo{height:40px}}
+@media(min-width:821px) and (max-width:1110px){header h1{display:none}#hlogo{height:40px}}
 @media(min-width:821px) and (max-width:900px){header label select{max-width:130px}}
+header h1 small{display:block;font:500 13px Inter,sans-serif;opacity:.8;letter-spacing:.02em;margin-bottom:-2px}header h1{line-height:1.05}
 </style>
 
 <script type="application/json" id="daten">__DATA__</script>
