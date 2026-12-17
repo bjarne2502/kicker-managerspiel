@@ -499,7 +499,7 @@ nameSeg.addEventListener('click', e => { const b = e.target.closest('button'); i
 
 // Navigation
 const nav = document.getElementById('nav');
-const VIEWS = [['start', 'Mein Spieltag'], ['tabelle', 'Tabelle'], ['spieler', 'Spieler'], ['vergleich', 'Direktvergleich'], ['gewinne', 'Gewinne'], ['bericht', 'Spieltagsbericht'], ['statistik', 'Statistiken']];
+const VIEWS = [['start', 'Mein Spieltag'], ['tabelle', 'Tabelle'], ['spieler', 'Spieler'], ['bericht', 'Spieltagsbericht'], ['statistik', 'Statistiken']];
 function buildNav() {
   nav.innerHTML = `<div class="grp">Saison ${esc(S.saison)}</div>` + VIEWS.map(v => `<button role="tab" data-v="${v[0]}"><span class="t">${v[1]}</span></button>`).join('') +
     `<div class="grp">Echte Bundesliga</div><button role="tab" data-v="bundesliga"><span class="t">Ergebnisse &amp; Tabelle</span></button>` +
@@ -576,7 +576,7 @@ function viewTabelle() {
     ${G ? (() => { const half = (lbl, a, b, P) => { if (L < a) return `<div><b>${lbl}</b><p class="small e">startet am ${a + 1}. Spieltag</p></div>`;
         const ht = halfTable(a, Math.min(b, N)), done = N >= b;
         return `<div><b>${lbl}</b> <span class="small">${done ? 'abgeschlossen' : `nach ${Math.min(b, N) - a} von 17 Spieltagen`}</span><ol class="rank5">${ht.filter(x => P[x.r]).map(x => `<li${isMine(x.t) ? ' class="mine"' : ''}><span class="e">${x.r}.</span><span class="w">${esc(nm(x.t))}</span><span class="small">${x.p} Pkt.</span><b class="gw">${euro(P[x.r])}</b></li>`).join('')}</ol></div>`; };
-      return `<div class="card"><h3>Geldränge</h3><p class="cap">Wer im Moment Preisgeld bekäme. Die Geldränge der Gesamttabelle sind in der Tabelle gold markiert, Hin- und Rückrunde werden extra belohnt. Alle Beträge im Tab „Gewinne“.</p><div class="halves">${half('Hinrunde', 0, 17, G.hin)}${half('Rückrunde', 17, 34, G.rueck)}</div></div>`; })() : ''}
+      return `<div class="card"><h3>Geldränge</h3><p class="cap">Wer im Moment Preisgeld bekäme. Die Geldränge der Gesamttabelle sind in der Tabelle gold markiert, Hin- und Rückrunde werden extra belohnt. Alle Beträge unter Statistiken → Gewinne.</p><div class="halves">${half('Hinrunde', 0, 17, G.hin)}${half('Rückrunde', 17, 34, G.rueck)}</div></div>`; })() : ''}
     <div class="card"><h3>Spieltagssieger</h3><p class="cap">Höchste Punktzahl je Spieltag</p><div class="mdl">
       ${Array.from({length: N}, (_, k) => N - 1 - k).map(m => { const w = winners(m); return `<div><span class="e">${m + 1}.</span><span class="w" title="${esc(names(w.w))}">${esc(names(w.w))}</span><b>${w.mx}</b></div>`; }).join('')}
     </div></div>
@@ -843,9 +843,9 @@ function viewRace() {
 }
 
 /* ---------- Statistiken (seltener genutzte Auswertungen) ---------- */
-const STATS = [['rekorde', 'Rekorde', viewRekorde], ['elf', 'Elf des Spieltags', viewElf], ['race', 'Bar-Chart-Race', viewRace],
+const STATS = [['gewinne', 'Gewinne', viewGewinne], ['vergleich', 'Direktvergleich', () => viewVergleich('vs')], ['rekorde', 'Rekorde', viewRekorde], ['elf', 'Elf des Spieltags', viewElf], ['race', 'Bar-Chart-Race', viewRace],
   ['wasware', 'Was wäre, wenn', () => viewVergleich('wif')], ['familie', 'Familienwertung', () => viewVergleich('fam')]];
-let statTab = 'rekorde';
+let statTab = 'gewinne';
 function viewStatistik() {
   main.innerHTML = `<div class="stack"><div><h2>Statistiken</h2><div class="tabs" role="tablist">${STATS.map(([k, l]) => `<button role="tab" data-s="${k}" aria-selected="${k === statTab}">${l}</button>`).join('')}</div></div><div id="statBody"></div></div>`;
   main.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; statTab = b.dataset.s; cleanup.forEach(f => f()); cleanup = []; viewStatistik(); });
