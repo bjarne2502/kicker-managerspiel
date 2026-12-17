@@ -82,12 +82,11 @@ header h1{white-space:nowrap;flex:1 1 auto;min-width:0;overflow:hidden;text-over
 #side{position:fixed;top:0;left:0;bottom:0;width:min(320px,86vw);max-height:none;z-index:60;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.3);border-right:0}
 body.menu #side{transform:none}
 body.menu .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55}
-#mslot .hctl{display:grid;grid-template-columns:78px minmax(0,1fr);grid-template-areas:"lead lead" "c1 season" "c2 md" "c3 mine";gap:8px 10px;align-items:center;margin:4px 2px 12px;padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+#mslot .hctl{display:grid;grid-template-columns:78px minmax(0,1fr);grid-template-areas:"c1 season" "c2 md" "c3 mine";gap:8px 10px;align-items:center;margin:4px 2px 12px;padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
 #mslot .cap2{display:block;font-size:13px;font-weight:600;color:var(--mut)}#mslot .c1{grid-area:c1}#mslot .c2{grid-area:c2}
 #mslot #season{grid-area:season}#mslot #mdSel{grid-area:md}#mslot .st{display:none}
 #mslot .hsel,#mslot select{width:100%;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 6px 9px 9px;font:600 14px Inter,sans-serif;max-width:none;min-height:42px}
-#mslot .lead{grid-area:lead;margin:0 0 6px;background:var(--mine);color:#4a3800;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.3}
-#mslot .lead::before{content:"🏆 "}
+#mslot .lead{display:none}
 #mslot .mylbl{display:contents}#mslot .mylbl span{grid-area:c3;font-size:13px;font-weight:600;color:var(--mut)}#mslot .mylbl select{grid-area:mine}
 main{padding:14px 12px 40px}
 .hm{display:none}
@@ -319,7 +318,6 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .zleg .z-cl{background:var(--zcl)}.zleg .z-el{background:var(--zel)}.zleg .z-ecl{background:var(--zecl)}.zleg .z-rel{background:var(--zrel)}.zleg .z-ab{background:var(--zab)}
 #tab td.zc{box-shadow:inset 3px 0 0 transparent;padding-left:10px}
 #tab tr.geld td.zc{box-shadow:inset 3px 0 0 #d8bf6a}
-#tab tr.geld:has(+ tr:not(.geld)) td{border-bottom:2px solid #c9d3cc}
 .gw{color:#8a6d12;font-weight:600;white-space:nowrap}
 td.mst{white-space:normal}td.mst b{font-weight:500}td.mst div+div{margin-top:4px}
 .pk,.ck{cursor:pointer}.pk:hover .pt>span:first-child,.ck:hover,.ck.lnk{text-decoration:underline;text-decoration-color:#b9c6bd;text-underline-offset:3px}
@@ -603,7 +601,7 @@ function viewTabelle() {
   const G = prizes(), PAY = G ? payout(T.map(t => ({t, p: t.cum[L]})), G.gesamt) : null, cw = winners(L), l = lp(L), hasB = N === SEAS[si].spieltag && T.some(t => t.budget != null);
   main.innerHTML = `<div class="tgrid">
   <div class="card"><h3>Tabelle</h3><p class="cap">Tippe auf ein Team für seine Aufstellung. Form: Punkte der letzten fünf Spieltage.</p>
-    <div class="scroll"><table id="tab"><thead><tr><th class="l">Pl.</th><th class="l"></th><th class="l">Team</th><th>${N}. Sp.</th><th class="hm">Form</th><th>Gesamt</th>${hasB ? '<th class="hm">Budget</th>' : ''}</tr></thead><tbody>
+    <div class="scroll"><table id="tab"><thead><tr><th class="l">Pl.</th><th class="l"></th><th class="l">Manager</th><th>${N}. Sp.</th><th class="hm">Form</th><th>Gesamt</th>${hasB ? '<th class="hm">Budget</th>' : ''}</tr></thead><tbody>
     ${order.map(t => { const d = N > 1 ? t.rk[L - 1] - t.rk[L] : 0;
       const pr = G ? PAY.get(t) : 0;
       return `<tr class="row${isMine(t) ? ' mine' : ''}${pr ? ' geld' : ''}" data-no="${t.no}"><td class="l big zc">${t.rk[L]}.</td><td class="l small">${d > 0 ? `<span class="u">▲${d}</span>` : d < 0 ? `<span class="d">▼${-d}</span>` : '<span class="e">–</span>'}</td>
@@ -979,7 +977,7 @@ function drawReport(cv, r) {
   const winH = wl <= 1 ? 170 : 110 + Math.min(wl, 4) * 58;           // Siegerkasten wächst mit der Zahl der Sieger
   const facts = [r.l && ['Glückspilz', `${names(r.l.luck)}  ▲${r.l.mx}`, '#127a45'], r.l && ['Pechvogel', `${names(r.l.bad)}  ▼${-r.l.mn}`, '#c0262d'],
     r.star && ['Spieler des Spieltags', `${r.star.name} (${r.star.club}) · ${r.star.g[r.m][2]} Pkt.`, '#14201a']].filter(Boolean);
-  const yWin = 290, yFacts = yWin + winH + 40, yTab = yFacts + facts.length * 54 + 50, H = yTab + 70 + n * RH + 90;
+  const yWin = 290, yFacts = yWin + winH + 40, yTab = yFacts + facts.length * 54 + 50, H = yTab + 60 + n * RH + 60;
   cv.width = W; cv.height = H; const x = cv.getContext('2d');
   const fit = (t, max) => { t = String(t); if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
   x.fillStyle = '#f4f6f3'; x.fillRect(0, 0, W, H);
@@ -988,9 +986,10 @@ function drawReport(cv, r) {
   x.font = F(800, 110); x.fillText(`${r.m + 1}. Spieltag`, 60, 205);
   // Spieltagssieger: bei mehreren jeder Name in eigener Zeile
   x.fillStyle = '#ffd23f'; x.beginPath(); x.roundRect(60, yWin, W - 120, winH, 18); x.fill();
-  x.fillStyle = '#1a1400'; x.font = I(600, 28); x.fillText(wl > 1 ? `Spieltagssieger (${wl} punktgleich)` : 'Spieltagssieger', 96, yWin + 50);
-  x.textAlign = 'right'; x.font = F(800, 96); x.fillText(r.w.mx, W - 96, yWin + (wl > 1 ? 130 : 135)); x.font = I(600, 24); x.fillText('Punkte', W - 96, yWin + (wl > 1 ? 165 : 160)); x.textAlign = 'left';
-  if (wl === 1) { x.font = F(800, 64); x.fillText(fit(nm(win[0]), W - 400), 96, yWin + 130); }
+  x.fillStyle = '#1a1400'; x.font = I(600, 28); x.fillText(wl > 1 ? `Spieltagssieger (${wl} punktgleich)` : 'Spieltagssieger', 96, yWin + (wl > 1 ? 50 : 62));
+  { const top = yWin + (winH - 104) / 2;   // Zahl (ca. 70 px hoch) + Abstand + „Punkte“ mittig im Kasten
+    x.textAlign = 'right'; x.font = F(800, 96); x.fillText(r.w.mx, W - 96, top + 70); x.font = I(600, 24); x.fillText('Punkte', W - 96, top + 104); x.textAlign = 'left'; }
+  if (wl === 1) { x.font = F(800, 64); x.fillText(fit(nm(win[0]), W - 400), 96, yWin + 128); }
   else { const show = wl > 4 ? [...win.slice(0, 3).map(t => nm(t)), `und ${wl - 3} weitere`] : win.map(t => nm(t));
     x.font = F(800, 52); show.forEach((t, i) => x.fillText(fit(t, W - 400), 96, yWin + 115 + i * 58)); }
   // Glückspilz, Pechvogel, Spieler des Spieltags
@@ -1007,17 +1006,15 @@ function drawReport(cv, r) {
     x.fillStyle = '#14201a'; x.font = I(500, 27); x.fillText(fit(nm(t), W - 560), 220, base - 2);
     x.textAlign = 'right'; x.font = I(500, 24); x.fillStyle = t.pts[r.m] < 0 ? '#c0262d' : '#3c4a42'; x.fillText(sg(t.pts[r.m]), W - 230, base - 2);
     x.fillStyle = '#14201a'; x.font = F(700, 36); x.fillText(t.cum[r.m], W - 80, base); x.textAlign = 'left'; });
-  x.font = I(500, 22); x.fillStyle = '#66756c'; x.fillText('bjarne2502.github.io/kicker-managerspiel', 60, H - 40);
 }
 function viewBericht() {
   main.innerHTML = `<div class="card" style="max-width:760px"><h3>Spieltagsbericht für WhatsApp</h3>
     <p class="cap">Das Bild zeigt Spieltagssieger, Glückspilz, Pechvogel, Spieler des Spieltags und die komplette Tabelle.</p>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><select class="sel" id="rmdS">${mdOpts(repMd)}</select>
-      <button class="btn wab" id="shr"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><span>Bild teilen</span></button></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+      <button class="btn wab" id="shr"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg><span>Bild teilen</span></button></div>
     <canvas id="rcv" style="max-width:560px;width:100%;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.08)"></canvas></div>`;
   const cv = document.getElementById('rcv'), btn = document.getElementById('shr');
   const draw = () => drawReport(cv, report(repMd));
-  document.getElementById('rmdS').addEventListener('change', e => { repMd = +e.target.value; draw(); });
   btn.addEventListener('click', async () => {
     const label = btn.querySelector('span'), old = label.textContent; btn.disabled = true; label.textContent = 'Bild wird erstellt …';
     try {
