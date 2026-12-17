@@ -877,7 +877,14 @@ const STATS = [['gewinne', 'Gewinne', viewGewinne], ['vergleich', 'Direktverglei
   ['wasware', 'Was wäre, wenn', () => viewVergleich('wif')], ['familie', 'Familienwertung', () => viewVergleich('fam')]];
 let statTab = 'gewinne';
 function viewStatistik() {
+  const prevLeft = main.querySelector('.tabs')?.scrollLeft || 0;
   main.innerHTML = `<div class="stack"><div><h2>Statistiken</h2><div class="tabs" role="tablist">${STATS.map(([k, l]) => `<button role="tab" data-s="${k}" aria-selected="${k === statTab}">${l}</button>`).join('')}</div></div><div id="statBody"></div></div>`;
+  { // Leiste an der alten Stelle lassen und den gewählten Reiter sichtbar halten
+    const bar = main.querySelector('.tabs'), sel = bar.querySelector('[aria-selected=true]');
+    bar.scrollLeft = prevLeft;
+    if (sel) { const r = sel.getBoundingClientRect(), q = bar.getBoundingClientRect();
+      if (r.left < q.left) bar.scrollLeft += r.left - q.left - 12; else if (r.right > q.right) bar.scrollLeft += r.right - q.right + 12; }
+  }
   main.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; statTab = b.dataset.s; cleanup.forEach(f => f()); cleanup = []; viewStatistik(); });
   const outer = main; main = document.getElementById('statBody');
   try { (STATS.find(x => x[0] === statTab) || STATS[0])[2](); } finally { main = outer; }
