@@ -491,15 +491,21 @@ const playedAt = (p, m) => p.g[m][0] != null || p.g[m][2] !== 0;
 // Kopf
 const mineSel = document.getElementById('mine'), seasonSel = document.getElementById('season');
 seasonSel.innerHTML = SEAS.map((x, i) => `<option value="${i}">${esc(x.saison)}${i === 0 ? ' (läuft)' : ''}</option>`).join('');
-seasonSel.addEventListener('change', () => { loadSeason(+seasonSel.value); chrome(); route(); });
+seasonSel.addEventListener('change', () => { loadSeason(+seasonSel.value); blMd = N; chrome(); route(); });
 const mdSel = document.getElementById('mdSel');
-mdSel.addEventListener('change', () => { loadSeason(si, +mdSel.value); chrome(); route(); });
-document.getElementById('nowBtn').addEventListener('click', () => { loadSeason(0); chrome(); route(); });
+mdSel.addEventListener('change', () => goMd(+mdSel.value));
+document.getElementById('nowBtn').addEventListener('click', () => { loadSeason(0); blMd = N; chrome(); route(); });
 // Handy: Spieltag direkt in der Kopfzeile wechseln
-const goMd = md => { loadSeason(si, md); chrome(); route(); };
+// Auf der Bundesliga-Seite blättert die Kopfzeile durch alle 34 echten Spieltage; die Managerspiel-Auswertung geht mit, soweit es sie schon gibt
+const isBL = () => location.hash === '#bundesliga';
+const goMd = md => {
+  if (isBL()) { blMd = Math.max(1, Math.min(34, md)); if (blMd <= SEAS[si].spieltag) loadSeason(si, blMd); }
+  else loadSeason(si, md);
+  chrome(); route(); };
+const curMd = () => isBL() ? blMd : N, maxMd = () => isBL() ? 34 : SEAS[si].spieltag;
 document.getElementById('hmd').addEventListener('change', e => goMd(+e.target.value));
-document.getElementById('hprev').addEventListener('click', () => goMd(N - 1));
-document.getElementById('hnext').addEventListener('click', () => goMd(N + 1));
+document.getElementById('hprev').addEventListener('click', () => goMd(curMd() - 1));
+document.getElementById('hnext').addEventListener('click', () => goMd(curMd() + 1));
 function buildMine() {
   mineSel.innerHTML = '<option value="">– keins –</option>' + [...T].sort((a, b) => nm(a).localeCompare(nm(b), 'de')).map(t => `<option value="${t.no}">${esc(nm(t))}</option>`).join('');
   mineSel.value = mine ? mine.no : '';
@@ -507,14 +513,15 @@ function buildMine() {
 mineSel.addEventListener('change', () => { const t = byNo(mineSel.value); ls.set('ms-person', t ? persons(t.manager)[0] : ''); mine = t || null; buildNav(); route(); });
 function chrome() {
   seasonSel.value = si;
-  document.getElementById('nowBtn').hidden = si === 0 && N === SEAS[0].spieltag;
+  document.getElementById('nowBtn').hidden = si === 0 && curMd() === SEAS[0].spieltag;
   document.getElementById('nowMd').textContent = `${SEAS[0].spieltag}.`;
   document.getElementById('nowBtn').setAttribute('aria-label', `Zum aktuellen Spieltag (${SEAS[0].saison}, ${SEAS[0].spieltag}. Spieltag)`);
   const hmd = document.getElementById('hmd'), short = S.saison.slice(2, 4) + '/' + S.saison.slice(5, 7);
-  hmd.innerHTML = Array.from({length: SEAS[si].spieltag}, (_, k) => SEAS[si].spieltag - k).map(m => `<option value="${m}"${m === N ? ' selected' : ''}>${short} · ${m}. Sp.</option>`).join('');
-  document.getElementById('hprev').disabled = N <= 1; document.getElementById('hnext').disabled = N >= SEAS[si].spieltag;
+  const cm = curMd(), mm = maxMd();
+  hmd.innerHTML = Array.from({length: mm}, (_, k) => mm - k).map(m => `<option value="${m}"${m === cm ? ' selected' : ''}>${short} · ${m}. Sp.</option>`).join('');
+  document.getElementById('hprev').disabled = cm <= 1; document.getElementById('hnext').disabled = cm >= mm;
   const full = SEAS[si].spieltag, done = si > 0 && N === full;
-  mdSel.innerHTML = Array.from({length: full}, (_, k) => full - k).map(m => `<option value="${m}"${m === N ? ' selected' : ''}>${m}. Spieltag${si > 0 && m === full ? ' (Endstand)' : ''}</option>`).join('');
+  mdSel.innerHTML = Array.from({length: mm}, (_, k) => mm - k).map(m => `<option value="${m}"${m === cm ? ' selected' : ''}>${m}. Spieltag${si > 0 && m === full && !isBL() ? ' (Endstand)' : ''}</option>`).join('');
   const gap = order[0].cum[L] - order[1].cum[L];
   document.getElementById('lead').textContent = !done
     ? (gap > 0 ? `${nm(order[0])} führt mit ${gap} Pkt. Vorsprung` : `${nm(order[0])} und ${nm(order[1])} punktgleich vorn`)
@@ -1069,9 +1076,9 @@ const zone = (p, n) => p <= 4 ? 'z-cl' : p === 5 ? 'z-el' : p === 6 ? 'z-ecl' : 
 let blMd = null;
 function viewBL() {
   const year = S.saison.slice(0, 4);
-  blMd = blMd && blMd <= 34 ? blMd : Math.min(34, N);
+  if (blMd == null) blMd = N;
   main.innerHTML = `<div class="cols">
-    <div class="card"><div class="row2"><h3>Ergebnisse</h3><span class="mdnav"><button class="arr" id="blprev" aria-label="Vorheriger Spieltag">←</button><select class="sel" id="blmd">${Array.from({length: 34}, (_, i) => `<option value="${i + 1}"${i + 1 === blMd ? ' selected' : ''}>${i + 1}. Spieltag</option>`).join('')}</select><button class="arr" id="blnext" aria-label="Nächster Spieltag">→</button></span></div>
+    <div class="card"><h3>Ergebnisse ${blMd}. Spieltag</h3>
       <p class="cap">1. Bundesliga ${esc(S.saison)} · Daten: OpenLigaDB</p><div id="blm"><p class="e">Lade …</p></div></div>
     <div class="card"><h3>Tabelle</h3><p class="cap">Aktueller Stand der Saison ${esc(S.saison)} · Daten: OpenLigaDB</p><div class="scroll" id="blt"><p class="e">Lade …</p></div></div>
   </div>`;
@@ -1104,13 +1111,6 @@ function viewBL() {
       if (r.top < top) window.scrollBy({top: r.top - top - 8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); } };
   blm.addEventListener('click', e => { const b = e.target.closest('.bm'); if (b && !e.target.closest('.bmd') && !e.target.closest('[data-club]')) toggle(b); });
   blm.addEventListener('keydown', e => { const b = e.target.closest('.bm'); if (b && e.key === 'Enter') toggle(b); });
-  const go = md => { blMd = Math.max(1, Math.min(34, md)); document.getElementById('blmd').value = blMd;
-    document.getElementById('blprev').disabled = blMd === 1; document.getElementById('blnext').disabled = blMd === 34;
-    document.getElementById('blm').innerHTML = '<p class="e">Lade …</p>'; drawM(); };
-  document.getElementById('blmd').addEventListener('change', e => go(+e.target.value));
-  document.getElementById('blprev').addEventListener('click', () => go(blMd - 1));
-  document.getElementById('blnext').addEventListener('click', () => go(blMd + 1));
-  document.getElementById('blprev').disabled = blMd === 1; document.getElementById('blnext').disabled = blMd === 34;
   drawM();
 }
 
@@ -1296,8 +1296,10 @@ function viewGeschichte() {
   draw();
 }
 
+let wasBL = false;
 function route() {
   cleanup.forEach(f => f()); cleanup = [];
+  if (isBL() !== wasBL) { wasBL = isBL(); if (wasBL) blMd = N; chrome(); }
   let h = location.hash.slice(1);
   if (!h) h = 'start';
   if (h.startsWith('team-') && !byNo(h.slice(5))) h = 'tabelle';
