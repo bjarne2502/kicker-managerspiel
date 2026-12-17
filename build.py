@@ -50,5 +50,9 @@ if __name__ == "__main__":
     data["iconv"] = make_icons(here)   # eigenes App-Symbol aus app-icon.* (falls vorhanden)
     tpl = (here / "vorlage.html").read_text(encoding="utf-8")
     tpl = tpl.replace("__ICONV__", data["iconv"])
+    import hashlib
+    logov = hashlib.sha1((here / bildlogo).read_bytes()).hexdigest()[:8] if bildlogo else data["iconv"]
+    data["logov"] = logov
+    tpl = tpl.replace("__HLOGO__", (bildlogo or "icon-192.png") + "?v=" + logov)
     (here / "index.html").write_text(tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")), encoding="utf-8")
     print(f"{current['saison']}: {current['spieltag']}. Spieltag, {len(current['teams'])} Teams · Archiv: {len(archive['seasons'])} Saisons -> index.html")

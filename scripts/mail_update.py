@@ -5,7 +5,7 @@ GitHub-Secrets, nie aus dem Repository:
   MAIL_HOST      IMAP-Server, z. B. imap.gmx.net, imap.web.de, imap.gmail.com
   MAIL_USER      Login (E-Mail-Adresse) des Postfachs
   MAIL_PASSWORD  Passwort bzw. App-Passwort des Postfachs
-  MAIL_FROM      Absenderadresse von Achim
+  MAIL_FROM      Absenderadresse von Achim (optional)
 Die Excel wird nur in einen temporären Ordner außerhalb des Repositorys gespeichert und nie committet.
 Ungetestet, bitte gegenprüfen."""
 import os, sys, json, imaplib, email, tempfile, subprocess, datetime, pathlib, warnings
@@ -24,14 +24,19 @@ def out(key, val):
 current = json.loads((ROOT / "daten" / "aktuell.json").read_text(encoding="utf-8"))
 have = current["spieltag"] if current.get("saison") == SAISON else 0
 
-host, user, pw, sender = (os.environ[k] for k in ("MAIL_HOST", "MAIL_USER", "MAIL_PASSWORD", "MAIL_FROM"))
+host, user, pw, sender = (os.environ.get(k, "").strip() for k in ("MAIL_HOST", "MAIL_USER", "MAIL_PASSWORD", "MAIL_FROM"))
+if not (host and user and pw):   # Secrets noch nicht eingerichtet: still beenden statt Fehler
+    print("Zugangsdaten fehlen (Secrets MAIL_HOST, MAIL_USER, MAIL_PASSWORD) – nichts zu tun.")
+    out("updated", "false")
+    sys.exit(0)
 since = (datetime.date.today() - datetime.timedelta(days=21)).strftime("%d-%b-%Y")
 imap = imaplib.IMAP4_SSL(host, 993)
 imap.login(user, pw)
 imap.select("INBOX", readonly=True)          # nur lesen, nichts markieren oder löschen
-_, data = imap.search(None, "FROM", f'"{sender}"', "SINCE", since)
+# MAIL_FROM ist optional: ohne Absender werden alle Mails der letzten 3 Wochen geprüft (nur Excel mit Spieltagsdaten zählt)
+_, data = imap.search(None, "FROM", f'"{sender}"', "SINCE", since) if sender else imap.search(None, "SINCE", since)
 ids = data[0].split()[::-1]                   # neueste zuerst
-print(f"{len(ids)} Mail(s) von {sender} seit {since}, Seite steht auf Spieltag {have}")
+print(f"{len(ids)} Mail(s){f' von {sender}' if sender else ''} seit {since}, Seite steht auf Spieltag {have}")
 
 tmp = pathlib.Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "achim"
 tmp.mkdir(parents=True, exist_ok=True)
