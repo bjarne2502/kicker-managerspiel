@@ -45,3 +45,4 @@ Ein quadratisches Bild (mindestens 512 × 512 px) als `app-icon.png` (oder `.jpg
 ## Bundesliga-Ergebnisse vor 2010/11
 
 OpenLigaDB ist erst ab 2010/11 vollständig. Für 2000/01–2009/10 liegen die Ergebnisse in `daten/bl/<Jahr>.json`, erzeugt mit `scripts/bl_alt.py` aus [footballcsv/deutschland](https://github.com/footballcsv/deutschland) (gemeinfrei, CC0). Enthalten sind nur Endergebnisse, keine Uhrzeiten, Halbzeitstände oder Torschützen.
+Halbzeitstände, Schiedsrichter und Statistiken für diese Saisons ergänzt einmalig der Workflow „Bundesliga 2000–2010 ergänzen“ (`scripts/bl_fd.py`, Daten von football-data.co.uk).

@@ -1,0 +1,34 @@
+# Einmalig von Hand starten: ergänzt die Bundesliga-Spiele 2000/01–2009/10 um Halbzeitstand und Statistiken (football-data.co.uk).
+name: Bundesliga 2000–2010 ergänzen
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: aktualisieren
+  cancel-in-progress: false
+
+jobs:
+  ergaenzen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/bl_fd.py
+      - name: Änderung hochladen
+        run: |
+          git config user.name "Managerspiel-Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add daten/bl
+          git diff --cached --quiet && exit 0
+          git commit -m "Bundesliga 2000–2010: Halbzeitstände und Statistiken ergänzt"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+        env:
+          GH_TOKEN: ${{ github.token }}

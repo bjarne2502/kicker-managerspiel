@@ -392,6 +392,7 @@ body.sheetopen{overflow:hidden}
 @media(min-width:821px) and (max-width:1110px){header h1{display:none}#hlogo{height:40px}}
 @media(min-width:821px) and (max-width:900px){header label select{max-width:130px}}
 header h1 small{display:block;font:500 13px Inter,sans-serif;opacity:.8;letter-spacing:.02em;margin-bottom:-2px}header h1{line-height:1.05}
+.mst{width:auto;margin:6px auto 10px;min-width:260px}.mst td{padding:3px 10px;border:0;font-variant-numeric:tabular-nums}.mst td:first-child{text-align:right;font-weight:600}.mst td:last-child{font-weight:600}
 </style>
 
 <script type="application/json" id="daten">__DATA__</script>
@@ -1215,7 +1216,9 @@ function matchDetail(g, m) {
     const list = P.filter(p => p.club === k && p.own.length).sort((x, y) => y.g[m][2] - x.g[m][2]);
     return `<div><h5 class="pn ck" data-club="${esc(clubKey(tm))}" role="button" tabindex="0">${crest(tm, 18)}<span>${esc(tm.teamName)}</span></h5><ul class="plist">${list.map(p => `<li${mine && p.own.includes(mine) ? ' class="mine"' : ''} title="${esc(p.own.map(nm).join(', '))}"><span>${pname(p, 20, `in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}`)}</span><span class="pv">${p.g[m][0] != null ? `<span class="small">Note ${de(p.g[m][0])}${p.g[m][1] ? ` · ${p.g[m][1]} Tor${p.g[m][1] > 1 ? 'e' : ''}` : ''}</span><b>${sg(p.g[m][2])}</b>` : '<span class="small e">ohne Note</span>'}</span></li>`).join('') || '<li class="e">Kein Spieler im Managerspiel</li>'}</ul></div>`; }).join('')
     : '<p class="e">Die Managerspiel-Punkte für diesen Spieltag sind noch nicht ausgewertet.</p>';
-  return `<div class="bmdh">Spieldetails · ${esc(g.team1.teamName)} – ${esc(g.team2.teamName)}</div>${info ? `<p class="small">📍 ${esc(info)}</p>` : ''}${goals ? `<h4>Torfolge</h4><ol class="gl">${goals}</ol>` : ''}
+  const st = g.stats, sr = (l, a, b) => a == null || b == null ? '' : `<tr><td>${a}</td><td class="c small e">${l}</td><td class="l">${b}</td></tr>`;
+  const stats = st ? `${st.ref ? `<p class="small">Schiedsrichter: ${esc(st.ref)}</p>` : ''}<table class="mst"><tbody>${sr('Schüsse', st.s1, st.s2)}${sr('aufs Tor', st.t1, st.t2)}${sr('Ecken', st.c1, st.c2)}${sr('Fouls', st.f1, st.f2)}${sr('Gelbe Karten', st.y1, st.y2)}${sr('Rote Karten', st.r1, st.r2)}</tbody></table>` : '';
+  return `<div class="bmdh">Spieldetails · ${esc(g.team1.teamName)} – ${esc(g.team2.teamName)}</div>${info ? `<p class="small">📍 ${esc(info)}</p>` : ''}${stats}${goals ? `<h4>Torfolge</h4><ol class="gl">${goals}</ol>` : ''}
     <h4>Spieler im Managerspiel</h4><p class="small">Punkte am ${m + 1}. Spieltag und in wie vielen Teams der Spieler steht</p>${SEAS[si].stub ? '<p class="e">Für diese Saison gibt es noch keine Managerspiel-Daten.</p>' : `<div class="bmp">${ours}</div>`}`;
 }
 // Kurze Vereinsnamen wie in der Kicker-App
