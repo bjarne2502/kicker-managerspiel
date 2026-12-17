@@ -1185,6 +1185,10 @@ function viewStart() {
 
 /* ---------- Echte Bundesliga (OpenLigaDB) ---------- */
 const OL = {};
+// Endstand eines Spiels: Ergebnis „Endergebnis“, sonst das letzte gemeldete. Alte Saisons sind bei OpenLigaDB oft nicht als beendet markiert,
+// daher zählt ein Spiel als beendet, wenn es so markiert ist oder sein Anstoß mehr als 3 Stunden zurückliegt und ein Ergebnis da ist.
+const olEnd = g => { const rs = g.matchResults || []; return rs.find(r => r.resultTypeID === 2) || [...rs].sort((a, b) => (a.resultOrderID ?? 0) - (b.resultOrderID ?? 0)).slice(-1)[0] || null; };
+const olDone = g => !!olEnd(g) && (g.matchIsFinished || Date.now() - new Date(g.matchDateTime) > 3 * 3600e3);
 const olGet = path => OL[path] ??= fetch('https://api.openligadb.de/' + path).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { delete OL[path]; throw e; });
 const clubKey = t => { const n = (t.shortName || '') + ' ' + (t.teamName || ''); return Object.keys(CLUB).find(k => n.includes(k)) || (/Gladbach/.test(n) ? 'Gladbach' : /Hamburger/.test(n) ? 'HSV' : /St\. Pauli/.test(n) ? 'Pauli' : /Union/.test(n) ? 'Union' : ''); };
 // Eigene Wappen: Dateien im Ordner wappen/ (Name = Vereinsschlüssel, z. B. wappen/Bayern.svg); sonst Trikot
@@ -1225,18 +1229,18 @@ function viewBL() {
   const drawM = () => olGet(`getmatchdata/bl1/${year}/${blMd}`).then(ms => {
     const el = document.getElementById('blm'); if (!el) return; games = ms;
     el.innerHTML = ms.map(g => {
-      const end = (g.matchResults || []).find(r => r.resultTypeID === 2) || (g.matchResults || []).slice(-1)[0], ht = (g.matchResults || []).find(r => r.resultTypeID === 1);
+      const end = olEnd(g), done = olDone(g), ht = (g.matchResults || []).find(r => r.resultTypeID === 1);
       const goals = (g.goals || []).map(x => `${x.matchMinute ?? ''}' ${esc(x.goalGetterName || '')}${x.isPenalty ? ' (E)' : ''}${x.isOwnGoal ? ' (ET)' : ''}`).join(' · ');
-      const g1 = end ? end.pointsTeam1 : null, g2 = end ? end.pointsTeam2 : null, w = (x, y) => g.matchIsFinished && x > y ? ' win' : '';
+      const g1 = end ? end.pointsTeam1 : null, g2 = end ? end.pointsTeam2 : null, w = (x, y) => done && x > y ? ' win' : '';
       const kick = new Date(g.matchDateTime).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
-      return `<div class="bm" data-id="${g.matchID}" role="button" tabindex="0" aria-expanded="false"><span class="small bmt">${time(g.matchDateTime)}${ht && g.matchIsFinished ? ` · Halbzeit ${ht.pointsTeam1}:${ht.pointsTeam2}` : ''}</span>
+      return `<div class="bm" data-id="${g.matchID}" role="button" tabindex="0" aria-expanded="false"><span class="small bmt">${time(g.matchDateTime)}${ht && done && ht !== end ? ` · Halbzeit ${ht.pointsTeam1}:${ht.pointsTeam2}` : ''}</span>
         <div class="bmp1"><span class="tn h ck${w(g1, g2)}" data-club="${esc(clubKey(g.team1))}" role="button" tabindex="0">${esc(blName(g.team1))}</span>${crest(g.team1, 24)}<span class="sc${end ? '' : ' open'}">${end ? `${g1}:${g2}` : kick}</span>${crest(g.team2, 24)}<span class="tn ck${w(g2, g1)}" data-club="${esc(clubKey(g.team2))}" role="button" tabindex="0">${esc(blName(g.team2))}</span></div>
         ${goals ? `<span class="small bmg">${goals}</span>` : ''}<span class="bmx small">▾ Details</span><div class="bmd" hidden></div></div>`; }).join('') || '<p class="e">Keine Spiele gefunden.</p>';
   }).catch(() => fail('blm'));
   // Für alte Saisons liefert OpenLigaDB eine leere Tabelle: dann aus allen Ergebnissen selbst ausrechnen
   const tableFromMatches = () => olGet(`getmatchdata/bl1/${year}`).then(ms => {
     const t = {};
-    ms.forEach(g => { const r = (g.matchResults || []).find(x => x.resultTypeID === 2); if (!g.matchIsFinished || !r) return;
+    ms.forEach(g => { const r = olEnd(g); if (!olDone(g)) return;
       [[g.team1, r.pointsTeam1, r.pointsTeam2], [g.team2, r.pointsTeam2, r.pointsTeam1]].forEach(([tm, a, b]) => {
         const e = t[tm.teamId] ??= {teamInfoId: tm.teamId, teamName: tm.teamName, shortName: tm.shortName, matches: 0, won: 0, draw: 0, lost: 0, goals: 0, opponentGoals: 0, points: 0};
         e.matches++; e.goals += a; e.opponentGoals += b; if (a > b) { e.won++; e.points += 3; } else if (a === b) { e.draw++; e.points++; } else e.lost++; }); });
@@ -1344,16 +1348,16 @@ function openClub(key) {
     if (!mine.length) { box.innerHTML = '<p class="e">Keine Bundesliga-Spiele in dieser Saison.</p>'; return; }
     const me = clubKey(mine[0].team1) === key ? mine[0].team1 : mine[0].team2;
     document.getElementById('clubName').textContent = me.teamName;
-    const fin = g => (g.matchResults || []).find(r => r.resultTypeID === 2);
-    const res = g => { const r = fin(g); if (!g.matchIsFinished || !r) return null; const home = g.team1.teamId === me.teamId;
+    const fin = olEnd;
+    const res = g => { const r = fin(g); if (!olDone(g)) return null; const home = g.team1.teamId === me.teamId;
       const a = home ? r.pointsTeam1 : r.pointsTeam2, b = home ? r.pointsTeam2 : r.pointsTeam1; return {a, b, home, o: a > b ? 'S' : a < b ? 'N' : 'U'}; };
-    const done = mine.filter(g => res(g)), next = mine.find(g => !g.matchIsFinished);
+    const done = mine.filter(g => res(g)), next = mine.find(g => !olDone(g));
     const form = done.slice(-5).map(g => res(g).o);
     const bil = h => { const x = done.filter(g => res(g).home === h).map(res); return `${x.filter(r => r.o === 'S').length}-${x.filter(r => r.o === 'U').length}-${x.filter(r => r.o === 'N').length}`; };
     // Tabellenplatz nach jedem Spieltag aus allen Ergebnissen
     const tab = {}, ranks = [];
     for (let md = 1; md <= 34; md++) { let any = false;
-      ms.filter(g => g.group.groupOrderID === md).forEach(g => { const r = fin(g); if (!g.matchIsFinished || !r) return; any = true;
+      ms.filter(g => g.group.groupOrderID === md).forEach(g => { const r = fin(g); if (!olDone(g)) return; any = true;
         [[g.team1, r.pointsTeam1, r.pointsTeam2], [g.team2, r.pointsTeam2, r.pointsTeam1]].forEach(([t, a, b]) => { const e = tab[t.teamId] ??= {p: 0, d: 0, f: 0};
           e.p += a > b ? 3 : a === b ? 1 : 0; e.d += a - b; e.f += a; }); });
       if (!any) break;
