@@ -9,5 +9,6 @@ Köln, Leipzig, Leverkusen, Mainz, Nürnberg, Paderborn, Pauli, Schalke, Stuttga
 
 Beispiel: wappen/Bayern.svg, wappen/HSV.png, wappen/Köln.svg
 
-Danach `python build.py` ausführen. Vereine ohne Datei zeigen weiter das Trikot.
-Die Wappen erscheinen im Tab „Ergebnisse & Tabelle“ (echte Bundesliga).
+Nach dem Hochladen baut GitHub die Seite automatisch neu (Workflow „Seite nach neuen Wappen oder Logo bauen“, dauert 1–2 Minuten).
+Vereine ohne Datei zeigen weiter das Trikot.
+Die Wappen erscheinen bei „Ergebnisse & Tabelle“ (echte Bundesliga) und im Vereinsfenster.

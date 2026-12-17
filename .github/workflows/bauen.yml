@@ -1,0 +1,40 @@
+# Baut die Seite neu, sobald jemand Wappen (Ordner wappen/) oder ein eigenes Bild-Logo (bild-logo.*) hochlädt.
+name: Seite nach neuen Wappen oder Logo bauen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "wappen/**"
+      - "bild-logo.*"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: aktualisieren
+  cancel-in-progress: false
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl
+      - run: python build.py
+      - name: Änderung hochladen
+        run: |
+          git config user.name "Managerspiel-Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet && exit 0
+          git commit -m "Seite mit neuen Wappen bzw. Logo gebaut"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
