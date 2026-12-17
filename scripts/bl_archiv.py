@@ -68,6 +68,22 @@ def venue(g):
     return out
 
 
+def clean_goals(goals):
+    """OpenLigaDB-Torlisten bereinigen: leere Platzhalter (0:0, ohne Stand) entfernen, doppelte Einträge für denselben
+    Spielstand zusammenfassen (der mit Name und Minute gewinnt), nach Spielstand sortieren (gleiche Minute steht oft vertauscht).
+    Ohne einen einzigen Torschützennamen gibt es nichts zu zeigen."""
+    best = {}
+    for x in goals or []:
+        s1, s2 = x.get("scoreTeam1"), x.get("scoreTeam2")
+        if not isinstance(s1, int) or not isinstance(s2, int) or s1 + s2 == 0:
+            continue
+        score = (bool((x.get("goalGetterName") or "").strip()), x.get("matchMinute") is not None)
+        if (s1, s2) not in best or score > best[(s1, s2)][0]:
+            best[(s1, s2)] = (score, x)
+    out = [v[1] for k, v in sorted(best.items(), key=lambda kv: (kv[0][0] + kv[0][1], kv[1][1].get("matchMinute") or 0))]
+    return out if any((x.get("goalGetterName") or "").strip() for x in out) else []
+
+
 def seq_ok(goals, ft):
     """Torfolge lückenlos (jedes Tor +1 für eine Seite) und Ende = Endstand."""
     a = b = 0
@@ -81,7 +97,7 @@ def seq_ok(goals, ft):
 
 def ht_from_goals(goals):
     """Halbzeitstand laut Torminuten, nur wenn eindeutig (kein Tor in Minute 45–50, das Nachspielzeit sein könnte)."""
-    if any(45 <= (x.get("matchMinute") or 0) <= 50 for x in goals) or any(x.get("matchMinute") is None for x in goals):
+    if any(45 <= (x.get("matchMinute") or 0) <= 50 for x in goals) or any(x.get("matchMinute") is None for x in goals):   # nicht eindeutig
         return None
     sc = [0, 0]
     for x in goals:
@@ -102,17 +118,17 @@ def goals_ok(goals, ft, ht):
         seq.append((x.get("matchMinute"), a, b))
     if [a, b] != ft:
         return False
-    if ht is None:
+    if ht is None or any(x[0] is None for x in seq):   # ohne Halbzeitstand oder ohne Minuten keine Halbzeitprüfung möglich
         return True
-    # Stand nach allen Toren bis zur 45. Minute; Tore in Minute 46–50 können Nachspielzeit der 1. Halbzeit sein
+    # Stand nach allen Toren bis zur 44. Minute; Tore in Minute 45–50 können zur 1. oder 2. Halbzeit gehören
     sc = (0, 0)
     possible = set()
     for mi, s1, s2 in seq:
-        if (mi or 0) <= 45:
+        if mi <= 44:
             sc = (s1, s2)
     possible.add(sc)
     for mi, s1, s2 in seq:
-        if 46 <= (mi or 0) <= 50:
+        if 45 <= mi <= 50:
             possible.add((s1, s2))
     return tuple(ht) in possible
 
@@ -135,7 +151,7 @@ for y in range(2000, LAST + 1):
     except Exception as e:
         print(y, "football-data nicht erreichbar:", e); fd = []
     probs = []
-    if not ol or not fd:   # ohne beide Quellen keine Gegenprüfung möglich: vorhandene Datei behalten
+    if not fd or (not ol and not (OUT / "basis" / f"{y}.json").exists()):   # ohne zweite Quelle keine Gegenprüfung: vorhandene Datei behalten
         report.append(f"| {y}/{(y + 1) % 100:02d} | – | – | – | – | – | – | Quelle nicht erreichbar, nicht neu gebaut |")
         continue
     OLX, FDX = {}, {}
@@ -203,7 +219,7 @@ for y in range(2000, LAST + 1):
         # Halbzeit
         h_ol = ol_ht(g) if g else None
         h_fd = [num(r.get("HTHG")), num(r.get("HTAG"))] if r and num(r.get("HTHG")) is not None else None
-        gl = (g.get("goals") or []) if g else []
+        gl = clean_goals(g.get("goals")) if g else []
         if h_ol and h_fd and h_ol != h_fd:
             # Schiedsrichter Torfolge: passt sie eindeutig zu einer der beiden Angaben, gilt diese
             gh = ht_from_goals(gl) if gl and seq_ok(gl, ft) else ([0, 0] if sum(ft) == 0 else None)
@@ -216,15 +232,15 @@ for y in range(2000, LAST + 1):
         cnt["ht"] += ht is not None
         # Torschützen
         goals = []
-        if g and g.get("goals"):
-            if goals_ok(g["goals"], ft, ht):
-                goals = [{k: x.get(k) for k in ("scoreTeam1", "scoreTeam2", "matchMinute", "goalGetterName", "isPenalty", "isOwnGoal")} for x in g["goals"]]
+        if gl:
+            if goals_ok(gl, ft, ht):
+                goals = [{k: x.get(k) for k in ("scoreTeam1", "scoreTeam2", "matchMinute", "goalGetterName", "isPenalty", "isOwnGoal")} for x in gl]
                 cnt["goals"] += 1
             else:
                 cnt["goalsbad"] += 1
-                why = "Torfolge passt nicht zum Endstand" if not seq_ok(g["goals"], ft) else "Torminuten passen nicht zum Halbzeitstand"
+                why = "Torfolge passt nicht zum Endstand" if not seq_ok(gl, ft) else "Torminuten passen nicht zum Halbzeitstand"
                 if cnt["goalsbad"] <= 3:
-                    probs.append(f"{tag}: Torschützen verworfen ({why}): " + ", ".join(f"{x.get('matchMinute')}' {x.get('scoreTeam1')}:{x.get('scoreTeam2')} {x.get('goalGetterName')}" for x in g["goals"]))
+                    probs.append(f"{tag}: Torschützen verworfen ({why}): " + ", ".join(f"{x.get('matchMinute')}' {x.get('scoreTeam1')}:{x.get('scoreTeam2')} {x.get('goalGetterName')}" for x in gl))
         elif sum(ft) == 0:
             cnt["goals"] += 1   # 0:0 braucht keine Torschützen
         team = lambda k, n: {"teamId": zlib.crc32(k.encode()) % 100000, "teamName": n, "shortName": k}
