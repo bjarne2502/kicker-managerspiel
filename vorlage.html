@@ -292,11 +292,16 @@ body.sheetopen{overflow:hidden}
 .shx{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:50%;background:var(--bg);font-size:26px;line-height:1;cursor:pointer;color:var(--ink)}
 .shh{display:flex;align-items:center;gap:14px;padding-right:40px}.shh h2{font-size:32px}
 .shp h4{margin:18px 0 6px;font-size:15px}
-.pbars{display:flex;gap:2px;height:110px;background:var(--bg);border-radius:8px;padding:4px}
-.pb{flex:1;position:relative}.pb i{position:absolute;left:0;right:0;border-radius:2px}.pb i.na{top:calc(50% - 1px);height:2px;background:#d5dbd7}
+.pch{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:6px;margin:10px 0 4px}
+.pax{position:relative;height:140px}.pax span{position:absolute;right:0;transform:translateY(-50%);font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+.pbars{position:relative;display:flex;gap:2px;height:140px;background:var(--bg);border-radius:6px}
+.gl0{position:absolute;left:0;right:0;border-top:1px dashed #d5dbd7}.gl0.z{border-top:1px solid #9aa79f}
+.pxl{display:flex;gap:2px;font-size:11px;color:var(--mut);margin-top:3px}.pxl span{flex:1;text-align:center}
+.pb{flex:1;position:relative;z-index:1}.pb i{position:absolute;left:1px;right:1px;border-radius:2px}.pb i.na{height:2px;background:#b9c4bd}
 .pbx{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:3px}
 .tlink{color:inherit;text-decoration:none}.tlink:hover b{text-decoration:underline}
-.rl{width:100%;height:90px;background:var(--bg);border-radius:8px;display:block}
+.rlw{position:relative;height:140px;background:var(--bg);border-radius:6px;padding:8px 6px}.rl{width:100%;height:100%;display:block;overflow:visible}
+.pax.rk{height:140px}.pax.rk span{margin-top:8px}
 .frm{display:flex;gap:3px;margin-top:6px}.frm i{font-style:normal;font:700 13px Inter,sans-serif;width:22px;height:22px;border-radius:4px;display:grid;place-items:center;color:#fff}
 .fS{background:var(--up)}.fU{background:#9aa79f}.fN{background:var(--down)}
 .sp b.rS{color:var(--up)}.sp b.rN{color:var(--down)}
@@ -1031,10 +1036,17 @@ function openPlayer(name, club) {
   const p = P.find(x => x.name === name && x.club === club) || P.find(x => x.name === name);
   if (!p) return;
   const rank = 1 + P.filter(x => x.pts > p.pts).length;
-  const vals = p.g.map(g => g[2]), mx = Math.max(1, ...vals.map(Math.abs));
+  // Balken mit y-Achse: Skala in glatten Schritten, Nulllinie dort, wo sie hingehört
+  const vals = p.g.map(g => g[2]), pos = Math.max(0, ...vals), neg = Math.max(0, ...vals.map(v => -v));
+  const step = [1, 2, 5, 10, 20].find(x => Math.max(pos, neg) / x <= 4) || 20;
+  const top = Math.max(step, Math.ceil(pos / step) * step), bot = Math.ceil(neg / step) * step, span = top + bot, y = v => ((top - v) / span * 100).toFixed(2);
+  const ticks = []; for (let t = -bot; t <= top; t += step) ticks.push(t);
+  const grid = ticks.map(t => `<span class="gl0${t === 0 ? ' z' : ''}" style="top:${y(t)}%"></span>`).join('');
+  const axis = ticks.map(t => `<span style="top:${y(t)}%">${t > 0 ? '+' + t : t}</span>`).join('');
   const bars = p.g.map((g, m) => { const on = g[0] != null || g[2] !== 0, v = g[2];
     return `<div class="pb" title="${m + 1}. Sp.: ${on ? `${g[0] != null ? 'Note ' + de(g[0]) + ', ' : ''}${g[1] ? g[1] + ' Tor' + (g[1] > 1 ? 'e' : '') + ', ' : ''}${sg(v)} Pkt.` : 'nicht gespielt'}">
-      ${on ? `<i style="${v >= 0 ? `bottom:50%;height:${(v / mx * 48).toFixed(1)}%;background:var(--up)` : `top:50%;height:${(-v / mx * 48).toFixed(1)}%;background:var(--down)`}"></i>` : '<i class="na"></i>'}</div>`; }).join('');
+      ${on ? `<i style="top:${y(Math.max(v, 0))}%;height:${(Math.abs(v) / span * 100).toFixed(2)}%;background:var(${v >= 0 ? '--up' : '--down'})"></i>` : `<i class="na" style="top:calc(${y(0)}% - 1px)"></i>`}</div>`; }).join('');
+  const xl = p.g.map((_, m) => `<span>${m === 0 || (m + 1) % 5 === 0 || m === N - 1 ? m + 1 : ''}</span>`).join('');
   const last = p.g.map((g, m) => ({g, m})).filter(x => x.g[0] != null || x.g[2] !== 0).slice(-5).reverse();
   const teams = p.own.map(t => { const q = t.players.find(x => x.name === p.name && x.club === p.club); return {t, pts: q ? sum(q.pts) : 0}; }).sort((a, b) => b.pts - a.pts);
   const prev = SEAS.map((x, i) => { if (i === si) return null; const q = x.players.find(y => y.name === p.name); if (!q) return null;
@@ -1049,7 +1061,7 @@ function openPlayer(name, club) {
       <div class="kpi"><small>Tore</small><span class="num">${p.tore}</span></div>
       <div class="kpi"><small>Pkt. pro Mio</small><span class="num">${de(p.ppm)}</span></div>
     </div>
-    <h4>Punkte je Spieltag ${esc(S.saison)}</h4><div class="pbars">${bars}</div><div class="pbx"><span>1.</span><span>${N}. Spieltag</span></div>
+    <h4>Punkte je Spieltag ${esc(S.saison)}</h4><div class="pch"><div class="pax">${axis}</div><div class="pbars">${grid}${bars}</div><div></div><div class="pxl">${xl}</div></div><p class="small" style="margin-top:2px">Spieltag · grauer Strich: nicht gespielt</p>
     ${last.length ? `<h4>Letzte Einsätze</h4><ul class="plist">${last.map(x => `<li><span>${x.m + 1}. Spieltag</span><span class="pv"><span class="small">${x.g[0] != null ? 'Note ' + de(x.g[0]) : 'ohne Note'}${x.g[1] ? ` · ${x.g[1]} Tor${x.g[1] > 1 ? 'e' : ''}` : ''}</span><b>${sg(x.g[2])}</b></span></li>`).join('')}</ul>` : ''}
     <h4>In ${teams.length} Team${teams.length === 1 ? '' : 's'}</h4>
     <ul class="plist">${teams.map(x => `<li${isMine(x.t) ? ' class="mine"' : ''}><a href="#team-${x.t.no}" class="tlink"><b>${esc(nm(x.t))}</b> <span class="small">${esc(nm2(x.t))} · Platz ${x.t.rk[L]}</span></a><b>${sg(x.pts)}</b></li>`).join('') || '<li class="e">In keinem Team</li>'}</ul>
@@ -1088,13 +1100,21 @@ function openClub(key) {
       if (!any) break;
       const v = Object.entries(tab).sort((x, y) => y[1].p - x[1].p || y[1].d - x[1].d || y[1].f - x[1].f);
       ranks.push(v.findIndex(x => +x[0] === me.teamId) + 1); }
-    const W = 300, H = 90, xs = i => 6 + (ranks.length > 1 ? i / (ranks.length - 1) * (W - 12) : (W - 12) / 2), ys = r => 6 + (r - 1) / 17 * (H - 12);
-    const line = ranks.length ? `<svg viewBox="0 0 ${W} ${H}" class="rl" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${ys(4.5)}" y2="${ys(4.5)}" stroke="#8ba6d6" stroke-dasharray="3 3"/><line x1="0" x2="${W}" y1="${ys(15.5)}" y2="${ys(15.5)}" stroke="#e3a5a7" stroke-dasharray="3 3"/><polyline fill="none" stroke="#0e5a36" stroke-width="2.5" points="${ranks.map((r, i) => `${xs(i).toFixed(1)},${ys(r).toFixed(1)}`).join(' ')}"/></svg>` : '';
+    const W = 300, H = 100, n = ranks.length, xs = i => (n > 1 ? i / (n - 1) * W : W / 2), ys = r => (r - 1) / 17 * H;
+    const yl = [1, 4, 9, 16, 18].map(r => `<span style="top:${(ys(r) / H * 100).toFixed(1)}%">${r}.</span>`).join('');
+    const line = n ? `<div class="pch"><div class="pax rk">${yl}</div><div class="rlw"><svg viewBox="0 0 ${W} ${H}" class="rl" preserveAspectRatio="none">
+      <line x1="0" x2="${W}" y1="${ys(4.5)}" y2="${ys(4.5)}" stroke="#8ba6d6" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+      <line x1="0" x2="${W}" y1="${ys(15.5)}" y2="${ys(15.5)}" stroke="#e3a5a7" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+      <polyline fill="none" stroke="#0e5a36" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" points="${ranks.map((r, i) => `${xs(i).toFixed(1)},${ys(r).toFixed(1)}`).join(' ')}"/></svg></div>
+      <div></div><div class="pxl">${ranks.map((_, m) => `<span>${m === 0 || (m + 1) % 5 === 0 || m === n - 1 ? m + 1 : ''}</span>`).join('')}</div></div>
+      <div class="zleg" style="margin-top:4px"><span><i style="background:#8ba6d6"></i>Champions-League-Plätze darüber</span><span><i style="background:#e3a5a7"></i>Relegation und Abstieg darunter</span></div>` : '';
     // Torschützen: Tore, bei denen der eigene Spielstand steigt (ohne Eigentore des Gegners)
     const sc = {};
     mine.forEach(g => { let a = 0, b = 0; (g.goals || []).forEach(x => { const t1 = x.scoreTeam1 > a; a = x.scoreTeam1 ?? a; b = x.scoreTeam2 ?? b;
       const ours = (t1 ? g.team1 : g.team2).teamId === me.teamId; if (ours && !x.isOwnGoal && x.goalGetterName) sc[x.goalGetterName] = (sc[x.goalGetterName] || 0) + 1; }); });
-    const scorers = Object.entries(sc).sort((x, y) => y[1] - x[1]).slice(0, 8);
+    const plain = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''), merged = {};
+    Object.entries(sc).forEach(([n, c]) => { const k = plain(n); const m = merged[k] ??= {n, c: 0, best: 0}; m.c += c; if (c > m.best || (c === m.best && n.length > m.n.length)) { m.best = c; m.n = n; } });
+    const scorers = Object.values(merged).map(m => [m.n, m.c]).sort((x, y) => y[1] - x[1]).slice(0, 8);
     const opp = g => g.team1.teamId === me.teamId ? g.team2 : g.team1;
     box.innerHTML = `<div class="kpis" style="margin:14px 0 0">
         <div class="kpi"><small>Platz</small><span class="num">${ranks.length ? ranks[ranks.length - 1] + '.' : '–'}</span></div>
@@ -1102,7 +1122,7 @@ function openClub(key) {
         <div class="kpi"><small>Heim S-U-N</small><span class="num">${bil(true)}</span></div>
         <div class="kpi"><small>Auswärts S-U-N</small><span class="num">${bil(false)}</span></div></div>
       ${next ? `<p style="margin:12px 0 0"><b>Nächstes Spiel:</b> ${next.group.groupOrderID}. Spieltag, ${new Date(next.matchDateTime).toLocaleString('de-DE', {weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'})} ${next.team1.teamId === me.teamId ? 'gegen' : 'bei'} ${esc(blName(opp(next)))}</p>` : ''}
-      ${line ? `<h4>Tabellenplatz im Verlauf</h4>${line}<div class="pbx"><span>1. Spieltag</span><span>Platz 1 oben · gestrichelt: Champions League / Relegation</span></div>` : ''}
+      ${line ? `<h4>Tabellenplatz nach jedem Spieltag</h4>${line}` : ''}
       ${scorers.length ? `<h4>Torschützen</h4><ul class="plist">${scorers.map(([n, c]) => `<li><span>${esc(n)}</span><b>${c}</b></li>`).join('')}</ul>` : ''}
       <h4>Spielplan</h4><ul class="plist sp">${mine.map(g => { const r = res(g), home = g.team1.teamId === me.teamId;
         return `<li><span><span class="small">${g.group.groupOrderID}.</span> ${home ? 'H' : 'A'} · ${esc(blName(opp(g)))}</span>${r ? `<b class="r${r.o}">${r.a}:${r.b}</b>` : `<span class="small">${new Date(g.matchDateTime).toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit'})}</span>`}</li>`; }).join('')}</ul>
