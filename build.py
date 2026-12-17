@@ -30,7 +30,13 @@ archive = json.loads(arch.read_text(encoding="utf-8")) if arch.exists() else {"s
 # Eigene Wappen im Ordner wappen/: Dateiname ohne Endung = Vereinsschlüssel (siehe README)
 wappen = {f.stem: f.name for f in sorted((here / "wappen").glob("*")) if f.suffix.lower() in (".svg", ".png", ".webp", ".jpg", ".jpeg")}
 
-data = {"seasons": [current] + archive["seasons"], "ewige": archive["ewige"], "alias": ALIAS, "familie": FAMILIE, "wappen": wappen,
+# Angezeigter Managername: Spitznamen durch den echten Namen ersetzen
+NAMEN = {"Hans Albers": "Dirk Probst", "Jackson Irvine": "Dirk Probst"}
+for season in [current] + archive["seasons"]:
+    for t in season["teams"]:
+        t["manager"] = NAMEN.get(t["manager"], t["manager"])
+
+data = {"seasons": [current] + archive["seasons"], "ewige": archive["ewige"], "alias": {k: v for k, v in ALIAS.items() if k not in NAMEN}, "familie": FAMILIE, "wappen": wappen,
         "gewinne": json.loads((here / "daten" / "gewinne.json").read_text(encoding="utf-8")) if (here / "daten" / "gewinne.json").exists() else {}}
 tpl = (here / "vorlage.html").read_text(encoding="utf-8")
 (here / "index.html").write_text(tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False)), encoding="utf-8")
