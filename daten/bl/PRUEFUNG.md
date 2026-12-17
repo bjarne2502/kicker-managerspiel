@@ -2,34 +2,34 @@
 
 Erstellt 17.12.2026. Werte mit Widerspruch zwischen den Quellen werden in der App nicht angezeigt.
 
-| Saison | Spiele | Endstand geprüft | Datum geprüft | Anstoßzeit | Halbzeit | Torschützen | Probleme |
-|---|---|---|---|---|---|---|---|
-| 2000/01 | 306 | 306 | 306 | 0 doppelt, 0 einfach, 306 ohne | 306 (0 per Torfolge entschieden) | 25 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2001/02 | 306 | 306 | 306 | 0 doppelt, 9 einfach, 297 ohne | 306 (0 per Torfolge entschieden) | 23 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2002/03 | 306 | 305 | 306 | 0 doppelt, 9 einfach, 297 ohne | 306 (0 per Torfolge entschieden) | 20 (0 verworfen) | 1 (davon 1 Endstände per Mehrheit 2:1 entschieden) |
-| 2003/04 | 306 | 288 | 306 | 0 doppelt, 304 einfach, 2 ohne | 306 (0 per Torfolge entschieden) | 19 (0 verworfen) | 18 (davon 18 Endstände per Mehrheit 2:1 entschieden) |
-| 2004/05 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 18 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2005/06 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 24 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2006/07 | 306 | 306 | 306 | 0 doppelt, 298 einfach, 8 ohne | 306 (0 per Torfolge entschieden) | 24 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2007/08 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 19 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2008/09 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 302 (0 per Torfolge entschieden) | 15 (0 verworfen) | 4 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2009/10 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 305 (1 per Torfolge entschieden) | 248 (10 verworfen) | 4 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2010/11 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (2 per Torfolge entschieden) | 278 (10 verworfen) | 3 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2011/12 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 305 (1 per Torfolge entschieden) | 304 (2 verworfen) | 3 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2012/13 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 304 (6 per Torfolge entschieden) | 306 (0 verworfen) | 2 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2013/14 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 305 (1 verworfen) | 1 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2014/15 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 305 (2 per Torfolge entschieden) | 297 (1 verworfen) | 2 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2015/16 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (4 per Torfolge entschieden) | 305 (1 verworfen) | 1 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2016/17 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 305 (0 per Torfolge entschieden) | 304 (1 verworfen) | 2 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2017/18 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (2 per Torfolge entschieden) | 306 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2018/19 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 306 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2019/20 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 305 (1 verworfen) | 1 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2020/21 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 305 (0 per Torfolge entschieden) | 305 (1 verworfen) | 2 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2021/22 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 304 (2 verworfen) | 2 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2022/23 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 306 (1 per Torfolge entschieden) | 305 (1 verworfen) | 1 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2023/24 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 306 (2 per Torfolge entschieden) | 295 (10 verworfen) | 3 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2024/25 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 304 (2 per Torfolge entschieden) | 301 (1 verworfen) | 3 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
-| 2025/26 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 304 (10 per Torfolge entschieden) | 303 (3 verworfen) | 5 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| Saison | Spiele | Endstand geprüft | Datum geprüft | Anstoßzeit | Halbzeit | Stadion | Torschützen | Probleme |
+|---|---|---|---|---|---|---|---|---|
+| 2000/01 | 306 | 306 | 306 | 0 doppelt, 0 einfach, 306 ohne | 306 (0 per Torfolge entschieden) | 0 | 25 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2001/02 | 306 | 306 | 306 | 0 doppelt, 9 einfach, 297 ohne | 306 (0 per Torfolge entschieden) | 9 | 23 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2002/03 | 306 | 305 | 306 | 0 doppelt, 9 einfach, 297 ohne | 306 (0 per Torfolge entschieden) | 0 | 20 (0 verworfen) | 1 (davon 1 Endstände per Mehrheit 2:1 entschieden) |
+| 2003/04 | 306 | 288 | 306 | 0 doppelt, 304 einfach, 2 ohne | 306 (0 per Torfolge entschieden) | 1 | 19 (0 verworfen) | 18 (davon 18 Endstände per Mehrheit 2:1 entschieden) |
+| 2004/05 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 0 | 18 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2005/06 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 0 | 24 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2006/07 | 306 | 306 | 306 | 0 doppelt, 298 einfach, 8 ohne | 306 (0 per Torfolge entschieden) | 0 | 24 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2007/08 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 0 | 19 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2008/09 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 302 (0 per Torfolge entschieden) | 0 | 15 (0 verworfen) | 4 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2009/10 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 305 (1 per Torfolge entschieden) | 210 | 248 (10 verworfen) | 4 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2010/11 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (2 per Torfolge entschieden) | 104 | 278 (10 verworfen) | 3 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2011/12 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 305 (1 per Torfolge entschieden) | 154 | 304 (2 verworfen) | 3 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2012/13 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 304 (6 per Torfolge entschieden) | 233 | 306 (0 verworfen) | 2 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2013/14 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 306 | 305 (1 verworfen) | 1 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2014/15 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 305 (2 per Torfolge entschieden) | 306 | 297 (1 verworfen) | 2 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2015/16 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (4 per Torfolge entschieden) | 32 | 305 (1 verworfen) | 1 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2016/17 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 305 (0 per Torfolge entschieden) | 234 | 304 (1 verworfen) | 2 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2017/18 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (2 per Torfolge entschieden) | 306 | 306 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2018/19 | 306 | 306 | 306 | 0 doppelt, 306 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 122 | 306 (0 verworfen) | 0 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2019/20 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 76 | 305 (1 verworfen) | 1 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2020/21 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 305 (0 per Torfolge entschieden) | 69 | 305 (1 verworfen) | 2 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2021/22 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 306 (0 per Torfolge entschieden) | 1 | 304 (2 verworfen) | 2 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2022/23 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 306 (1 per Torfolge entschieden) | 39 | 305 (1 verworfen) | 1 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2023/24 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 306 (2 per Torfolge entschieden) | 0 | 295 (10 verworfen) | 3 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2024/25 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 304 (2 per Torfolge entschieden) | 1 | 301 (1 verworfen) | 3 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
+| 2025/26 | 306 | 306 | 306 | 306 doppelt, 0 einfach, 0 ohne | 304 (10 per Torfolge entschieden) | 0 | 303 (3 verworfen) | 5 (davon 0 Endstände per Mehrheit 2:1 entschieden) |
 
 ## Einzelne Probleme
 
