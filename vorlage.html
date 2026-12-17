@@ -1189,7 +1189,17 @@ const OL = {};
 // daher zählt ein Spiel als beendet, wenn es so markiert ist oder sein Anstoß mehr als 3 Stunden zurückliegt und ein Ergebnis da ist.
 const olEnd = g => { const rs = g.matchResults || []; return rs.find(r => r.resultTypeID === 2) || [...rs].sort((a, b) => (a.resultOrderID ?? 0) - (b.resultOrderID ?? 0)).slice(-1)[0] || null; };
 const olDone = g => !!olEnd(g) && (g.matchIsFinished || Date.now() - new Date(g.matchDateTime) > 3 * 3600e3);
-const olGet = path => OL[path] ??= fetch('https://api.openligadb.de/' + path).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { delete OL[path]; throw e; });
+// Bundesliga bis 2009/10: OpenLigaDB ist dort lückenhaft, daher eigene Dateien (daten/bl/<Jahr>.json, Quelle footballcsv, gemeinfrei)
+const BL_ALT_BIS = 2009;
+const blSrc = () => +S.saison.slice(0, 4) <= BL_ALT_BIS ? 'footballcsv (freie Daten)' : 'OpenLigaDB';
+const olGet = path => OL[path] ??= (() => {
+  const m = path.match(/^get(matchdata|bltable)\/bl1\/(\d{4})(?:\/(\d+))?$/);
+  if (m && +m[2] <= BL_ALT_BIS) {
+    if (m[1] === 'bltable') return Promise.resolve([]);   // Tabelle wird aus den Ergebnissen berechnet
+    return fetch(`daten/bl/${m[2]}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(ms => m[3] ? ms.filter(g => g.group.groupOrderID === +m[3]) : ms);
+  }
+  return fetch('https://api.openligadb.de/' + path).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+})().catch(e => { delete OL[path]; throw e; });
 const clubKey = t => { const n = (t.shortName || '') + ' ' + (t.teamName || ''); return Object.keys(CLUB).find(k => n.includes(k)) || (/Gladbach/.test(n) ? 'Gladbach' : /Hamburger/.test(n) ? 'HSV' : /St\. Pauli/.test(n) ? 'Pauli' : /Union/.test(n) ? 'Union' : ''); };
 // Eigene Wappen: Dateien im Ordner wappen/ (Name = Vereinsschlüssel, z. B. wappen/Bayern.svg); sonst Trikot
 const crest = (t, size = 22) => { const k = clubKey(t), W = D.wappen || {}, f = W[k] || W[{Werder: 'Bremen', Bremen: 'Werder'}[k]];   // Werder und Bremen sind derselbe Verein
@@ -1206,25 +1216,27 @@ function matchDetail(g, m) {
     return `<div><h5 class="pn ck" data-club="${esc(clubKey(tm))}" role="button" tabindex="0">${crest(tm, 18)}<span>${esc(tm.teamName)}</span></h5><ul class="plist">${list.map(p => `<li${mine && p.own.includes(mine) ? ' class="mine"' : ''} title="${esc(p.own.map(nm).join(', '))}"><span>${pname(p, 20, `in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}`)}</span><span class="pv">${p.g[m][0] != null ? `<span class="small">Note ${de(p.g[m][0])}${p.g[m][1] ? ` · ${p.g[m][1]} Tor${p.g[m][1] > 1 ? 'e' : ''}` : ''}</span><b>${sg(p.g[m][2])}</b>` : '<span class="small e">ohne Note</span>'}</span></li>`).join('') || '<li class="e">Kein Spieler im Managerspiel</li>'}</ul></div>`; }).join('')
     : '<p class="e">Die Managerspiel-Punkte für diesen Spieltag sind noch nicht ausgewertet.</p>';
   return `<div class="bmdh">Spieldetails · ${esc(g.team1.teamName)} – ${esc(g.team2.teamName)}</div>${info ? `<p class="small">📍 ${esc(info)}</p>` : ''}${goals ? `<h4>Torfolge</h4><ol class="gl">${goals}</ol>` : ''}
-    <h4>Spieler im Managerspiel</h4><p class="small">Punkte am ${m + 1}. Spieltag und in wie vielen Teams der Spieler steht</p><div class="bmp">${ours}</div>`;
+    <h4>Spieler im Managerspiel</h4><p class="small">Punkte am ${m + 1}. Spieltag und in wie vielen Teams der Spieler steht</p>${SEAS[si].stub ? '<p class="e">Für diese Saison gibt es noch keine Managerspiel-Daten.</p>' : `<div class="bmp">${ours}</div>`}`;
 }
 // Kurze Vereinsnamen wie in der Kicker-App
 const SHORT = {Gladbach: 'M’gladbach', Pauli: 'St. Pauli', Holstein: 'Kiel', Werder: 'Bremen', '1860': '1860 München', Rostock: 'Rostock'};
 const blName = t => { const k = clubKey(t); return k ? (SHORT[k] || k) : (t.shortName || t.teamName); };
 // Bedeutung der Tabellenplätze
 const ZONES = [['z-cl', 'Champions League'], ['z-el', 'Europa League'], ['z-ecl', 'Conference League'], ['z-rel', 'Relegation'], ['z-ab', 'Abstieg']];
-const zone = (p, n) => p <= 4 ? 'z-cl' : p === 5 ? 'z-el' : p === 6 ? 'z-ecl' : p === n - 2 ? 'z-rel' : p >= n - 1 ? 'z-ab' : '';
+const zone = (p, n, y = 9999) => y <= BL_ALT_BIS   // bis 2009/10: drei Champions-League-Plätze, Relegation erst ab 2008/09
+  ? (p <= 3 ? 'z-cl' : y >= 2008 && p === n - 2 ? 'z-rel' : p >= n - (y >= 2008 ? 1 : 2) ? 'z-ab' : '')
+  : p <= 4 ? 'z-cl' : p === 5 ? 'z-el' : p === 6 ? 'z-ecl' : p === n - 2 ? 'z-rel' : p >= n - 1 ? 'z-ab' : '';
 let blMd = null;
 function viewBL() {
   const year = S.saison.slice(0, 4);
   if (blMd == null) blMd = N;
   main.innerHTML = `<div class="cols">
     <div class="card"><h3>Ergebnisse ${blMd}. Spieltag</h3>
-      <p class="cap">1. Bundesliga ${esc(S.saison)} · Daten: OpenLigaDB</p><div id="blm"><p class="e">Lade …</p></div></div>
-    <div class="card"><h3>Tabelle</h3><p class="cap" id="bltcap">Aktueller Stand der Saison ${esc(S.saison)} · Daten: OpenLigaDB</p><div class="scroll" id="blt"><p class="e">Lade …</p></div></div>
+      <p class="cap">1. Bundesliga ${esc(S.saison)} · Daten: ${blSrc()}</p><div id="blm"><p class="e">Lade …</p></div></div>
+    <div class="card"><h3>Tabelle</h3><p class="cap" id="bltcap">Aktueller Stand der Saison ${esc(S.saison)} · Daten: ${blSrc()}</p><div class="scroll" id="blt"><p class="e">Lade …</p></div></div>
   </div>`;
   const fail = id => { const el = document.getElementById(id); if (el) el.innerHTML = '<p class="e">Die Bundesliga-Daten konnten gerade nicht geladen werden. Bitte später noch einmal versuchen.</p>'; };
-  const time = s => new Date(s).toLocaleString('de-DE', {weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
+  const time = (s, noTime) => new Date(s).toLocaleString('de-DE', noTime ? {weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric'} : {weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
   let games = [];
   const drawM = () => olGet(`getmatchdata/bl1/${year}/${blMd}`).then(ms => {
     const el = document.getElementById('blm'); if (!el) return; games = ms;
@@ -1233,7 +1245,7 @@ function viewBL() {
       const goals = (g.goals || []).map(x => `${x.matchMinute ?? ''}' ${esc(x.goalGetterName || '')}${x.isPenalty ? ' (E)' : ''}${x.isOwnGoal ? ' (ET)' : ''}`).join(' · ');
       const g1 = end ? end.pointsTeam1 : null, g2 = end ? end.pointsTeam2 : null, w = (x, y) => done && x > y ? ' win' : '';
       const kick = new Date(g.matchDateTime).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
-      return `<div class="bm" data-id="${g.matchID}" role="button" tabindex="0" aria-expanded="false"><span class="small bmt">${time(g.matchDateTime)}${ht && done && ht !== end ? ` · Halbzeit ${ht.pointsTeam1}:${ht.pointsTeam2}` : ''}</span>
+      return `<div class="bm" data-id="${g.matchID}" role="button" tabindex="0" aria-expanded="false"><span class="small bmt">${time(g.matchDateTime, g.noTime)}${ht && done && ht !== end ? ` · Halbzeit ${ht.pointsTeam1}:${ht.pointsTeam2}` : ''}</span>
         <div class="bmp1"><span class="tn h ck${w(g1, g2)}" data-club="${esc(clubKey(g.team1))}" role="button" tabindex="0">${esc(blName(g.team1))}</span>${crest(g.team1, 24)}<span class="sc${end ? '' : ' open'}">${end ? `${g1}:${g2}` : kick}</span>${crest(g.team2, 24)}<span class="tn ck${w(g2, g1)}" data-club="${esc(clubKey(g.team2))}" role="button" tabindex="0">${esc(blName(g.team2))}</span></div>
         ${goals ? `<span class="small bmg">${goals}</span>` : ''}<span class="bmx small">▾ Details</span><div class="bmd" hidden></div></div>`; }).join('') || '<p class="e">Keine Spiele gefunden.</p>';
   }).catch(() => fail('blm'));
@@ -1244,13 +1256,13 @@ function viewBL() {
       [[g.team1, r.pointsTeam1, r.pointsTeam2], [g.team2, r.pointsTeam2, r.pointsTeam1]].forEach(([tm, a, b]) => {
         const e = t[tm.teamId] ??= {teamInfoId: tm.teamId, teamName: tm.teamName, shortName: tm.shortName, matches: 0, won: 0, draw: 0, lost: 0, goals: 0, opponentGoals: 0, points: 0};
         e.matches++; e.goals += a; e.opponentGoals += b; if (a > b) { e.won++; e.points += 3; } else if (a === b) { e.draw++; e.points++; } else e.lost++; }); });
-    const c = document.getElementById('bltcap'); if (c) c.textContent = `Endstand ${S.saison}, berechnet aus allen Ergebnissen · Daten: OpenLigaDB`;
+    const c = document.getElementById('bltcap'); if (c) c.textContent = `Endstand ${S.saison}, berechnet aus allen Ergebnissen · Daten: ${blSrc()}`;
     return Object.values(t).map(e => ({...e, goalDiff: e.goals - e.opponentGoals})).sort((x, y) => y.points - x.points || y.goalDiff - x.goalDiff || y.goals - x.goals);
   });
   olGet(`getbltable/bl1/${year}`).then(tb => (tb.length && tb.some(r => r.matches) ? tb : tableFromMatches())).then(tb => {
     const el = document.getElementById('blt'); if (!el) return;
     el.innerHTML = `<table><thead><tr><th class="l">Pl.</th><th class="l">Verein</th><th>Sp</th><th class="hm">S</th><th class="hm">U</th><th class="hm">N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>
-      ${tb.map((r, i) => `<tr class="${zone(i + 1, tb.length)}"><td class="l big zc">${i + 1}.</td><td class="l"><span class="pn ck" data-club="${esc(clubKey(r))}" role="button" tabindex="0">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table><div class="zleg">${ZONES.map(z => `<span><i class="${z[0]}"></i>${z[1]}</span>`).join('')}</div><p class="small">Je nach DFB-Pokalsieger können sich die Europapokal-Plätze verschieben.</p>`;
+      ${tb.map((r, i) => `<tr class="${zone(i + 1, tb.length, +year)}"><td class="l big zc">${i + 1}.</td><td class="l"><span class="pn ck" data-club="${esc(clubKey(r))}" role="button" tabindex="0">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table><div class="zleg">${ZONES.filter(z => +year > BL_ALT_BIS || ['z-cl', 'z-ab'].includes(z[0]) || (z[0] === 'z-rel' && +year >= 2008)).map(z => `<span><i class="${z[0]}"></i>${z[1]}</span>`).join('')}</div>${+year > BL_ALT_BIS ? '<p class="small">Je nach DFB-Pokalsieger können sich die Europapokal-Plätze verschieben.</p>' : '<p class="small">Quelle für diese Saison: footballcsv (freie Daten), nur Endergebnisse.</p>'}`;
   }).catch(() => fail('blt'));
   const blm = document.getElementById('blm');
   const close = box => { box.querySelector('.bmd').hidden = true; box.setAttribute('aria-expanded', false); box.querySelector('.bmx').textContent = '▾ Details'; };
@@ -1363,10 +1375,11 @@ function openClub(key) {
       if (!any) break;
       const v = Object.entries(tab).sort((x, y) => y[1].p - x[1].p || y[1].d - x[1].d || y[1].f - x[1].f);
       ranks.push(v.findIndex(x => +x[0] === me.teamId) + 1); }
+    const clY = +year <= BL_ALT_BIS ? 3.5 : 4.5;
     const W = 300, H = 100, n = ranks.length, xs = i => (n > 1 ? i / (n - 1) * W : W / 2), ys = r => (r - 1) / 17 * H;
     const yl = [1, 4, 9, 16, 18].map(r => `<span style="top:${(ys(r) / H * 100).toFixed(1)}%">${r}.</span>`).join('');
     const line = n ? `<div class="pch"><div class="pax rk">${yl}</div><div class="rlw"><svg viewBox="0 0 ${W} ${H}" class="rl" preserveAspectRatio="none">
-      <line x1="0" x2="${W}" y1="${ys(4.5)}" y2="${ys(4.5)}" stroke="#8ba6d6" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+      <line x1="0" x2="${W}" y1="${ys(clY)}" y2="${ys(clY)}" stroke="#8ba6d6" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
       <line x1="0" x2="${W}" y1="${ys(15.5)}" y2="${ys(15.5)}" stroke="#e3a5a7" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
       <polyline fill="none" stroke="#0e5a36" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" points="${ranks.map((r, i) => `${xs(i).toFixed(1)},${ys(r).toFixed(1)}`).join(' ')}"/></svg></div>
       <div></div><div class="pxl">${ranks.map((_, m) => `<span>${m === 0 || (m + 1) % 5 === 0 || m === n - 1 ? m + 1 : ''}</span>`).join('')}</div></div>
@@ -1393,7 +1406,7 @@ function openClub(key) {
       ${scorers.length ? `<h4>Torschützen</h4><ul class="plist">${scorers.map(([n, c]) => `<li><span>${esc(n)}</span><b>${c}</b></li>`).join('')}</ul>` : ''}
       <h4>Spielplan</h4><ul class="plist sp">${mine.map(g => { const r = res(g), home = g.team1.teamId === me.teamId;
         return `<li><span><span class="small">${g.group.groupOrderID}.</span> ${home ? 'H' : 'A'} · ${esc(blName(opp(g)))}</span>${r ? `<b class="r${r.o}">${r.a}:${r.b}</b>` : `<span class="small">${new Date(g.matchDateTime).toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit'})}</span>`}</li>`; }).join('')}</ul>
-      <p class="small">Daten: OpenLigaDB</p>`;
+      <p class="small">Daten: ${blSrc()}</p>`;
   }).catch(() => { const box = document.getElementById('clubBL'); if (box) box.innerHTML = '<p class="e">Spielplan und Tabelle konnten gerade nicht geladen werden.</p>'; });
 }
 

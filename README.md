@@ -41,3 +41,7 @@ Spieltagsbericht und Elf des Spieltags zeigen oben rechts das App-Symbol. Für e
 ## Eigenes App-Symbol
 
 Ein quadratisches Bild (mindestens 512 × 512 px) als `app-icon.png` (oder `.jpg` / `.webp`) in den Hauptordner legen. GitHub erzeugt daraus automatisch alle Größen (`icons.py`) und baut die Seite neu.
+
+## Bundesliga-Ergebnisse vor 2010/11
+
+OpenLigaDB ist erst ab 2010/11 vollständig. Für 2000/01–2009/10 liegen die Ergebnisse in `daten/bl/<Jahr>.json`, erzeugt mit `scripts/bl_alt.py` aus [footballcsv/deutschland](https://github.com/footballcsv/deutschland) (gemeinfrei, CC0). Enthalten sind nur Endergebnisse, keine Uhrzeiten, Halbzeitstände oder Torschützen.
