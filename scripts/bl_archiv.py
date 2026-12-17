@@ -1,7 +1,7 @@
 """Baut das Bundesliga-Archiv für alle abgeschlossenen Saisons (daten/bl/<Jahr>.json) und einen Prüfbericht (daten/bl/PRUEFUNG.md).
 
 Läuft als GitHub Action (.github/workflows/bundesliga-archiv.yml), weil OpenLigaDB und football-data.co.uk nur von dort erreichbar sind.
-Felder: Spieltag, Datum, Anstoßzeit, Halbzeit, Endstand, Torschützen. Ein Wert wird nur übernommen, wenn die Quellen sich nicht widersprechen:
+Felder: Spieltag, Datum, Anstoßzeit, Halbzeit, Endstand, Torschützen, Stadion und Zuschauer (diese beiden nur von OpenLigaDB). Ein Wert wird nur übernommen, wenn die Quellen sich nicht widersprechen:
   Endstand   footballcsv (bis 2019/20), football-data.co.uk, OpenLigaDB: alle vorhandenen müssen übereinstimmen
   Datum      mindestens zwei Quellen müssen übereinstimmen
   Anstoß     OpenLigaDB (nur wenn dort auch das Datum stimmt) und football-data.co.uk (Uhrzeit ab 2019/20, britische Zeit + 1 h);
@@ -48,6 +48,17 @@ def ol_end(g):
 def ol_ht(g):
     r = next((x for x in g.get("matchResults") or [] if x.get("resultTypeID") == 1), None)
     return [r["pointsTeam1"], r["pointsTeam2"]] if r else None
+
+
+def venue(g):
+    """Stadion und Zuschauer von OpenLigaDB (nur diese Quelle hat sie), ohne leere Felder."""
+    if not g:
+        return {}
+    loc = {k: v for k, v in (g.get("location") or {}).items() if k in ("locationCity", "locationStadium") and v}
+    out = {"location": loc} if loc else {}
+    if g.get("numberOfViewers"):
+        out["numberOfViewers"] = g["numberOfViewers"]
+    return out
 
 
 def goals_ok(goals, ft, ht):
@@ -183,7 +194,8 @@ for y in range(2000, LAST + 1):
                     "group": {"groupOrderID": m["md"]},
                     "team1": team(m["h"], g["team1"]["teamName"] if g else m["hn"]), "team2": team(m["a"], g["team2"]["teamName"] if g else m["an"]),
                     "matchResults": ([{"resultTypeID": 1, "resultOrderID": 1, "pointsTeam1": ht[0], "pointsTeam2": ht[1]}] if ht else [])
-                    + [{"resultTypeID": 2, "resultOrderID": 2, "pointsTeam1": ft[0], "pointsTeam2": ft[1]}], "goals": goals})
+                    + [{"resultTypeID": 2, "resultOrderID": 2, "pointsTeam1": ft[0], "pointsTeam2": ft[1]}], "goals": goals,
+                    **venue(g)})
     (OUT / f"{y}.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     n = len(out)
     report.append(f"| {y}/{(y + 1) % 100:02d} | {n} | {cnt['ft']} | {cnt['date']} | {cnt['time2']} doppelt, {cnt['time1']} einfach, {cnt['time0']} ohne | {cnt['ht']} | {cnt['goals']} ({cnt['goalsbad']} verworfen) | {len(probs)} |")
