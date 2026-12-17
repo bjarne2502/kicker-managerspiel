@@ -507,11 +507,11 @@ function viewTabelle() {
   const G = prizes(), PAY = G ? payout(T.map(t => ({t, p: t.cum[L]})), G.gesamt) : null, cw = winners(L), l = lp(L), hasB = N === SEAS[si].spieltag && T.some(t => t.budget != null);
   main.innerHTML = `<div class="tgrid">
   <div class="card"><h3>Tabelle</h3><p class="cap">Tippe auf ein Team für seine Aufstellung. Form: Punkte der letzten fünf Spieltage.</p>
-    <div class="scroll"><table id="tab"><thead><tr><th class="l">Pl.</th><th class="l"></th><th class="l">Team</th><th>${N}. Sp.</th><th class="hm">Form</th><th>Gesamt</th>${G ? '<th>Gewinn</th>' : ''}${hasB ? '<th class="hm">Budget</th>' : ''}</tr></thead><tbody>
+    <div class="scroll"><table id="tab"><thead><tr><th class="l">Pl.</th><th class="l"></th><th class="l">Team</th><th>${N}. Sp.</th><th class="hm">Form</th><th>Gesamt</th>${hasB ? '<th class="hm">Budget</th>' : ''}</tr></thead><tbody>
     ${order.map(t => { const d = N > 1 ? t.rk[L - 1] - t.rk[L] : 0;
       const pr = G ? PAY.get(t) : 0;
       return `<tr class="row${isMine(t) ? ' mine' : ''}${pr ? ' geld' : ''}" data-no="${t.no}"><td class="l big zc">${t.rk[L]}.</td><td class="l small">${d > 0 ? `<span class="u">▲${d}</span>` : d < 0 ? `<span class="d">▼${-d}</span>` : '<span class="e">–</span>'}</td>
-      <td class="l tm"><b>${esc(nm(t))}</b><span>${esc(nm2(t))}</span></td><td>${t.pts[L]}</td><td class="hm">${form(t)}</td><td class="big">${t.cum[L]}</td>${G ? `<td class="small gw">${pr ? euro(pr) : ''}</td>` : ''}${hasB ? `<td class="small hm">${de(t.budget, 2)}</td>` : ''}</tr>`; }).join('')}
+      <td class="l tm"><b>${esc(nm(t))}</b><span>${esc(nm2(t))}</span></td><td>${t.pts[L]}</td><td class="hm">${form(t)}</td><td class="big">${t.cum[L]}</td>${hasB ? `<td class="small hm">${de(t.budget, 2)}</td>` : ''}</tr>`; }).join('')}
     </tbody></table></div></div>
   <div class="side">
     <div class="card" id="vc"><div class="row2"><h3>Verlauf</h3>${SEG}</div>
@@ -521,7 +521,7 @@ function viewTabelle() {
     ${G ? (() => { const half = (lbl, a, b, P) => { if (L < a) return `<div><b>${lbl}</b><p class="small e">startet am ${a + 1}. Spieltag</p></div>`;
         const ht = halfTable(a, Math.min(b, N)), done = N >= b;
         return `<div><b>${lbl}</b> <span class="small">${done ? 'abgeschlossen' : `nach ${Math.min(b, N) - a} von 17 Spieltagen`}</span><ol class="rank5">${ht.filter(x => P[x.r]).map(x => `<li${isMine(x.t) ? ' class="mine"' : ''}><span class="e">${x.r}.</span><span class="w">${esc(nm(x.t))}</span><span class="small">${x.p} Pkt.</span><b class="gw">${euro(P[x.r])}</b></li>`).join('')}</ol></div>`; };
-      return `<div class="card"><h3>Geldränge</h3><p class="cap">Wer im Moment Preisgeld bekäme. Die Geldränge der Gesamttabelle sind in der Tabelle mit Betrag markiert, Hin- und Rückrunde werden extra belohnt.</p><div class="halves">${half('Hinrunde', 0, 17, G.hin)}${half('Rückrunde', 17, 34, G.rueck)}</div></div>`; })() : ''}
+      return `<div class="card"><h3>Geldränge</h3><p class="cap">Wer im Moment Preisgeld bekäme. Die Geldränge der Gesamttabelle sind in der Tabelle gold markiert, Hin- und Rückrunde werden extra belohnt. Alle Beträge im Tab „Gewinne“.</p><div class="halves">${half('Hinrunde', 0, 17, G.hin)}${half('Rückrunde', 17, 34, G.rueck)}</div></div>`; })() : ''}
     <div class="card"><h3>Spieltagssieger</h3><p class="cap">Höchste Punktzahl je Spieltag</p><div class="mdl">
       ${Array.from({length: N}, (_, k) => N - 1 - k).map(m => { const w = winners(m); return `<div><span class="e">${m + 1}.</span><span class="w" title="${esc(names(w.w))}">${esc(names(w.w))}</span><b>${w.mx}</b></div>`; }).join('')}
     </div></div>
