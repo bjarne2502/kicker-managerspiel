@@ -166,8 +166,6 @@ svg text{font-family:Inter,sans-serif}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:96px}
 .kpi .num{font-size:28px;font-weight:800}
 .kpi small{display:block;font-size:12px;color:var(--mut)}
-.kpis.tk .kx{display:block;font-size:11px}
-@media(max-width:820px){.kpis.tk{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;width:100%;margin:0}.kpis.tk .kpi{min-width:0;padding:7px 8px}.kpis.tk .kpi small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpis.tk .num{font-size:22px;white-space:nowrap}}
 .mx td,.mx th{padding:6px 6px}
 .mx td.c{min-width:34px;text-align:center;font-weight:500}
 .mx td.off{color:var(--mut);background:repeating-linear-gradient(135deg,#f7f8f7 0 4px,#eef1ef 4px 8px)}
@@ -613,12 +611,12 @@ function viewTeam(no) {
   const top = Math.max(...t.pts), bi = t.pts.indexOf(top);
   const md = Array.from({length: N}, (_, m) => m), W1 = 34, W2 = 150;
   main.innerHTML = `<div class="thead"><div><span class="small">${esc(S.saison)}${isMine(t) ? ' · <span style="color:var(--mineInk)">★ Dein Team</span>' : ''}</span><h2>${esc(nm(t))}</h2><span class="e">${esc(nm2(t))}</span></div>
-    <div class="kpis tk">
+    <div class="kpis">
       <div class="kpi"><small>Platz</small><span class="num">${t.rk[L]}.</span></div>
       <div class="kpi"><small>Gesamt</small><span class="num">${t.cum[L]}</span></div>
-      <div class="kpi"><small>${N}. Sp.</small><span class="num">${sg(t.pts[L])}</span></div>
-      <div class="kpi"><small>Bester</small><span class="num">${top}</span><span class="small kx">am ${bi + 1}. Sp.</span></div>
-      ${t.budget != null && N === SEAS[si].spieltag ? `<div class="kpi"><small>Budget</small><span class="num">${de(t.budget, 2)}</span><span class="small kx">Mio €</span></div>` : ''}
+      <div class="kpi"><small>${N}. Spieltag</small><span class="num">${sg(t.pts[L])}</span></div>
+      <div class="kpi"><small>Bester Spieltag</small><span class="num">${top}</span> <span class="small">(${bi + 1}.)</span></div>
+      ${t.budget != null && N === SEAS[si].spieltag ? `<div class="kpi"><small>Restbudget</small><span class="num">${de(t.budget, 2)}</span> <span class="small">Mio €</span></div>` : ''}
     </div></div>
   <div class="card"><h3>Aufstellung</h3><p class="cap">Punkte pro Spieltag. Grau gestreift: Spieler hat nicht gespielt.</p>
   <div class="scroll"><table class="mx"><thead><tr><th class="l stk" style="left:0">Pos.</th><th class="l stk" style="left:${W1}px">Spieler</th><th class="l">Verein</th><th>Preis</th>${md.map(m => `<th style="text-align:center">${m + 1}</th>`).join('')}<th>Summe</th></tr></thead><tbody>
