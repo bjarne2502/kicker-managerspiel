@@ -26,6 +26,9 @@ current = json.loads((ROOT / "daten" / "aktuell.json").read_text(encoding="utf-8
 have = current["spieltag"] if current.get("saison") == SAISON else 0
 
 host, user, pw, sender = (os.environ.get(k, "").strip() for k in ("MAIL_HOST", "MAIL_USER", "MAIL_PASSWORD", "MAIL_FROM"))
+# Nur ob etwas eingetragen ist, nie die Werte selbst
+for k, v in (("MAIL_HOST", host), ("MAIL_USER", user), ("MAIL_PASSWORD", pw), ("MAIL_FROM", sender), ("MAIL_FOLDER", os.environ.get("MAIL_FOLDER", "").strip())):
+    print(f"{k}: {'eingetragen' if v else 'leer'}")
 if not (host and user and pw):   # Secrets noch nicht eingerichtet: still beenden statt Fehler
     print("Zugangsdaten fehlen (Secrets MAIL_HOST, MAIL_USER, MAIL_PASSWORD) – nichts zu tun.")
     out("updated", "false")
