@@ -134,7 +134,7 @@ def goals_ok(goals, ft, ht):
 
 
 report = ["# Prüfbericht Bundesliga-Archiv", "", f"Erstellt {datetime.date.today():%d.%m.%Y}. Werte mit Widerspruch zwischen den Quellen werden in der App nicht angezeigt.", "",
-          "| Saison | Spiele | Endstand geprüft | Datum geprüft | Anstoßzeit | Halbzeit | Torschützen | Probleme |", "|---|---|---|---|---|---|---|---|"]
+          "| Saison | Spiele | Endstand geprüft | Datum geprüft | Anstoßzeit | Halbzeit | Stadion | Torschützen | Probleme |", "|---|---|---|---|---|---|---|---|---|"]
 details = []
 for y in range(2000, LAST + 1):
     try:
@@ -152,9 +152,23 @@ for y in range(2000, LAST + 1):
         print(y, "football-data nicht erreichbar:", e); fd = []
     probs = []
     if not fd or (not ol and not (OUT / "basis" / f"{y}.json").exists()):   # ohne zweite Quelle keine Gegenprüfung: vorhandene Datei behalten
-        report.append(f"| {y}/{(y + 1) % 100:02d} | – | – | – | – | – | – | Quelle nicht erreichbar, nicht neu gebaut |")
+        report.append(f"| {y}/{(y + 1) % 100:02d} | – | – | – | – | – | – | – | Quelle nicht erreichbar, nicht neu gebaut |")
         continue
     OLX, FDX = {}, {}
+    # Stadion und Zuschauer liefert OpenLigaDB nur in der Abfrage je Spieltag, nicht in der ganzen Saison
+    VEN = {}
+    if ol:
+        import time
+        for md in range(1, 35):
+            try:
+                for g in json.loads(get(f"https://api.openligadb.de/getmatchdata/bl1/{y}/{md}")):
+                    try:
+                        VEN[(key(g["team1"]["teamName"]), key(g["team2"]["teamName"]))] = venue(g)
+                    except ValueError:
+                        pass
+            except Exception as e:
+                print(y, md, "Spieltag nicht abrufbar:", e)
+            time.sleep(0.3)
     for g in ol:
         try:
             OLX[(key(g["team1"]["teamName"]), key(g["team2"]["teamName"]))] = g
@@ -173,7 +187,7 @@ for y in range(2000, LAST + 1):
                  "hn": g["team1"]["teamName"], "an": g["team2"]["teamName"], "ft": ol_end(g)} for (h, a), g in OLX.items()]
     if len(base) != 306:
         probs.append(f"Grundgerüst hat {len(base)} statt 306 Spiele – Saison übersprungen")
-        report.append(f"| {y}/{(y + 1) % 100:02d} | {len(base)} | – | – | – | – | – | {len(probs)} |")
+        report.append(f"| {y}/{(y + 1) % 100:02d} | {len(base)} | – | – | – | – | – | – | {len(probs)} |")
         details += [f"- {y}/{(y + 1) % 100:02d}: {p}" for p in probs]
         continue
     cnt = collections.Counter()
@@ -249,10 +263,10 @@ for y in range(2000, LAST + 1):
                     "team1": team(m["h"], g["team1"]["teamName"] if g else m["hn"]), "team2": team(m["a"], g["team2"]["teamName"] if g else m["an"]),
                     "matchResults": ([{"resultTypeID": 1, "resultOrderID": 1, "pointsTeam1": ht[0], "pointsTeam2": ht[1]}] if ht else [])
                     + [{"resultTypeID": 2, "resultOrderID": 2, "pointsTeam1": ft[0], "pointsTeam2": ft[1]}], "goals": goals,
-                    **venue(g)})
+                    **(venue(g) or VEN.get((m["h"], m["a"]), {}))})
     (OUT / f"{y}.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     n = len(out)
-    report.append(f"| {y}/{(y + 1) % 100:02d} | {n} | {cnt['ft']} | {cnt['date']} | {cnt['time2']} doppelt, {cnt['time1']} einfach, {cnt['time0']} ohne | {cnt['ht']} ({cnt['htfix']} per Torfolge entschieden) | {cnt['goals']} ({cnt['goalsbad']} verworfen) | {len(probs)} (davon {cnt['ftmaj']} Endstände per Mehrheit 2:1 entschieden) |")
+    report.append(f"| {y}/{(y + 1) % 100:02d} | {n} | {cnt['ft']} | {cnt['date']} | {cnt['time2']} doppelt, {cnt['time1']} einfach, {cnt['time0']} ohne | {cnt['ht']} ({cnt['htfix']} per Torfolge entschieden) | {sum(1 for x in out if x.get('location'))} | {cnt['goals']} ({cnt['goalsbad']} verworfen) | {len(probs)} (davon {cnt['ftmaj']} Endstände per Mehrheit 2:1 entschieden) |")
     details += [f"- {y}/{(y + 1) % 100:02d}: {p}" for p in probs]
     print(report[-1])
 (OUT / "PRUEFUNG.md").write_text("\n".join(report + ["", "## Einzelne Probleme", ""] + (details or ["keine"])) + "\n", encoding="utf-8")
