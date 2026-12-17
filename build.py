@@ -27,7 +27,10 @@ current = json.loads(cur_path.read_text(encoding="utf-8"))
 arch = here / "daten" / "archiv.json"
 archive = json.loads(arch.read_text(encoding="utf-8")) if arch.exists() else {"seasons": [], "ewige": {"cols": [], "people": []}}
 
-data = {"seasons": [current] + archive["seasons"], "ewige": archive["ewige"], "alias": ALIAS, "familie": FAMILIE}
+# Eigene Wappen im Ordner wappen/: Dateiname ohne Endung = Vereinsschlüssel (siehe README)
+wappen = {f.stem: f.name for f in sorted((here / "wappen").glob("*")) if f.suffix.lower() in (".svg", ".png", ".webp", ".jpg", ".jpeg")}
+
+data = {"seasons": [current] + archive["seasons"], "ewige": archive["ewige"], "alias": ALIAS, "familie": FAMILIE, "wappen": wappen}
 tpl = (here / "vorlage.html").read_text(encoding="utf-8")
 (here / "index.html").write_text(tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False)), encoding="utf-8")
 print(f"{current['saison']}: {current['spieltag']}. Spieltag, {len(current['teams'])} Teams · Archiv: {len(archive['seasons'])} Saisons -> index.html")

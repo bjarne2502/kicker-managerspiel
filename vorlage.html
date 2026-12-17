@@ -234,6 +234,7 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 #ewt thead th[aria-sort=ascending]::after{content:" ↑"}
 .pn{display:inline-flex;align-items:center;gap:7px;font-weight:600}
 .shirt{flex:none;display:block}
+.crest{flex:none;display:block;object-fit:contain}
 .pc .shirt{margin:0 auto 2px}
 .hero{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end}
 .hero h2{font-size:40px}
@@ -814,6 +815,9 @@ function viewStart() {
 const OL = {};
 const olGet = path => OL[path] ??= fetch('https://api.openligadb.de/' + path).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { delete OL[path]; throw e; });
 const clubKey = t => { const n = (t.shortName || '') + ' ' + (t.teamName || ''); return Object.keys(CLUB).find(k => n.includes(k)) || (/Gladbach/.test(n) ? 'Gladbach' : /Hamburger/.test(n) ? 'HSV' : /St\. Pauli/.test(n) ? 'Pauli' : /Union/.test(n) ? 'Union' : ''); };
+// Eigene Wappen: Dateien im Ordner wappen/ (Name = Vereinsschlüssel, z. B. wappen/Bayern.svg); sonst Trikot
+const crest = (t, size = 22) => { const k = clubKey(t), f = (D.wappen || {})[k];
+  return f ? `<img class="crest" src="wappen/${encodeURI(f)}" width="${size}" height="${size}" alt="">` : shirt(k, '', size); };
 let blMd = null;
 function viewBL() {
   const year = S.saison.slice(0, 4);
@@ -831,15 +835,15 @@ function viewBL() {
       const end = (g.matchResults || []).find(r => r.resultTypeID === 2) || (g.matchResults || []).slice(-1)[0], ht = (g.matchResults || []).find(r => r.resultTypeID === 1);
       const goals = (g.goals || []).map(x => `${x.matchMinute ?? ''}' ${esc(x.goalGetterName || '')}${x.isPenalty ? ' (E)' : ''}${x.isOwnGoal ? ' (ET)' : ''}`).join(' · ');
       return `<div class="bm"><span class="small bmt">${time(g.matchDateTime)}</span>
-        <span class="bmh">${esc(g.team1.teamName || g.team1.shortName)} ${shirt(clubKey(g.team1), '', 18)}</span>
+        <span class="bmh">${esc(g.team1.teamName || g.team1.shortName)} ${crest(g.team1, 22)}</span>
         <span class="bms">${end ? `${end.pointsTeam1}:${end.pointsTeam2}` : '–:–'}${ht && g.matchIsFinished ? `<span class="small"> (${ht.pointsTeam1}:${ht.pointsTeam2})</span>` : ''}</span>
-        <span class="bma">${shirt(clubKey(g.team2), '', 18)} ${esc(g.team2.teamName || g.team2.shortName)}</span>
+        <span class="bma">${crest(g.team2, 22)} ${esc(g.team2.teamName || g.team2.shortName)}</span>
         ${goals ? `<span class="small bmg">${goals}</span>` : ''}</div>`; }).join('') || '<p class="e">Keine Spiele gefunden.</p>';
   }).catch(() => fail('blm'));
   olGet(`getbltable/bl1/${year}`).then(tb => {
     const el = document.getElementById('blt'); if (!el) return;
     el.innerHTML = `<table><thead><tr><th class="l">Pl.</th><th class="l">Verein</th><th>Sp</th><th class="hm">S</th><th class="hm">U</th><th class="hm">N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>
-      ${tb.map((r, i) => `<tr><td class="l big">${i + 1}.</td><td class="l"><span class="pn">${shirt(clubKey(r), '', 18)}<span>${esc(r.teamName || r.shortName)}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table>`;
+      ${tb.map((r, i) => `<tr><td class="l big">${i + 1}.</td><td class="l"><span class="pn">${crest(r, 22)}<span>${esc(r.teamName || r.shortName)}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table>`;
   }).catch(() => fail('blt'));
   document.getElementById('blmd').addEventListener('change', e => { blMd = +e.target.value; document.getElementById('blm').innerHTML = '<p class="e">Lade …</p>'; drawM(); });
   drawM();
