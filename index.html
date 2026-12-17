@@ -152,6 +152,7 @@ tr.champ td{background:#fff6d6}
 .sbrand{display:none}
 @media(max-width:820px){.sbrand{display:flex;align-items:center;gap:12px;margin:6px 4px 14px}.sbrand img{height:56px;width:auto;max-width:150px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--line);padding:3px}
 .sbrand span{font-size:13px;color:var(--mut);line-height:1.2}.sbrand b{display:block;font:800 22px "Barlow Condensed",sans-serif;color:var(--ink)}}
+.srcnote{margin:28px 0 0;text-align:center;font-size:11px;color:var(--mut);opacity:.7}
 </style>
 </head>
 <body>
@@ -1193,7 +1194,7 @@ const olDone = g => !!olEnd(g) && (g.matchIsFinished || Date.now() - new Date(g.
 // football-data.co.uk und footballcsv). Fehlt eine Archivdatei, wird live bei OpenLigaDB gefragt. Die laufende Saison kommt immer live.
 const BL_ALT_BIS = 2009;   // bis hierhin andere Europapokal-/Abstiegsregeln in der Tabelle
 const BL_ARCHIV_BIS = +SEAS[0].saison.slice(0, 4) - 1;
-const blSrc = () => +S.saison.slice(0, 4) <= BL_ARCHIV_BIS ? 'Archiv aus OpenLigaDB, football-data.co.uk und footballcsv' : 'OpenLigaDB';
+const blSrc = () => +S.saison.slice(0, 4) <= BL_ARCHIV_BIS ? 'OpenLigaDB, football-data.co.uk, footballcsv' : 'OpenLigaDB';
 const olLive = path => fetch('https://api.openligadb.de/' + path).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const ARCH = {};
 const olGet = path => OL[path] ??= (() => {
@@ -1239,9 +1240,9 @@ function viewBL() {
   if (blMd == null) blMd = N;
   main.innerHTML = `<div class="cols">
     <div class="card"><h3>Ergebnisse ${blMd}. Spieltag</h3>
-      <p class="cap">1. Bundesliga ${esc(S.saison)} · Daten: ${blSrc()}</p><div id="blm"><p class="e">Lade …</p></div></div>
-    <div class="card"><h3>Tabelle</h3><p class="cap" id="bltcap">Aktueller Stand der Saison ${esc(S.saison)} · Daten: ${blSrc()}</p><div class="scroll" id="blt"><p class="e">Lade …</p></div></div>
-  </div>`;
+      <p class="cap">1. Bundesliga ${esc(S.saison)}</p><div id="blm"><p class="e">Lade …</p></div></div>
+    <div class="card"><h3>Tabelle</h3><p class="cap" id="bltcap">Aktueller Stand der Saison ${esc(S.saison)}</p><div class="scroll" id="blt"><p class="e">Lade …</p></div></div>
+  </div><p class="srcnote">Daten: ${blSrc()}</p>`;
   const fail = id => { const el = document.getElementById(id); if (el) el.innerHTML = '<p class="e">Die Bundesliga-Daten konnten gerade nicht geladen werden. Bitte später noch einmal versuchen.</p>'; };
   const time = (s, noTime) => new Date(s).toLocaleString('de-DE', noTime ? {weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric'} : {weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
   let games = [];
@@ -1263,13 +1264,13 @@ function viewBL() {
       [[g.team1, r.pointsTeam1, r.pointsTeam2], [g.team2, r.pointsTeam2, r.pointsTeam1]].forEach(([tm, a, b]) => {
         const e = t[tm.teamId] ??= {teamInfoId: tm.teamId, teamName: tm.teamName, shortName: tm.shortName, matches: 0, won: 0, draw: 0, lost: 0, goals: 0, opponentGoals: 0, points: 0};
         e.matches++; e.goals += a; e.opponentGoals += b; if (a > b) { e.won++; e.points += 3; } else if (a === b) { e.draw++; e.points++; } else e.lost++; }); });
-    const c = document.getElementById('bltcap'); if (c) c.textContent = `Endstand ${S.saison}, berechnet aus allen Ergebnissen · Daten: ${blSrc()}`;
+    const c = document.getElementById('bltcap'); if (c) c.textContent = `Endstand der Saison ${S.saison}`;
     return Object.values(t).map(e => ({...e, goalDiff: e.goals - e.opponentGoals})).sort((x, y) => y.points - x.points || y.goalDiff - x.goalDiff || y.goals - x.goals);
   });
   olGet(`getbltable/bl1/${year}`).then(tb => (tb.length && tb.some(r => r.matches) ? tb : tableFromMatches())).then(tb => {
     const el = document.getElementById('blt'); if (!el) return;
     el.innerHTML = `<table><thead><tr><th class="l">Pl.</th><th class="l">Verein</th><th>Sp</th><th class="hm">S</th><th class="hm">U</th><th class="hm">N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>
-      ${tb.map((r, i) => `<tr class="${zone(i + 1, tb.length, +year)}"><td class="l big zc">${i + 1}.</td><td class="l"><span class="pn ck" data-club="${esc(clubKey(r))}" role="button" tabindex="0">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table><div class="zleg">${ZONES.filter(z => +year > BL_ALT_BIS || ['z-cl', 'z-ab'].includes(z[0]) || (z[0] === 'z-rel' && +year >= 2008)).map(z => `<span><i class="${z[0]}"></i>${z[1]}</span>`).join('')}</div>${+year > BL_ARCHIV_BIS ? '<p class="small">Je nach DFB-Pokalsieger können sich die Europapokal-Plätze verschieben.</p>' : '<p class="small">Geprüfte Daten: Angaben, bei denen sich die Quellen widersprechen, werden nicht gezeigt.</p>'}`;
+      ${tb.map((r, i) => `<tr class="${zone(i + 1, tb.length, +year)}"><td class="l big zc">${i + 1}.</td><td class="l"><span class="pn ck" data-club="${esc(clubKey(r))}" role="button" tabindex="0">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table><div class="zleg">${ZONES.filter(z => +year > BL_ALT_BIS || ['z-cl', 'z-ab'].includes(z[0]) || (z[0] === 'z-rel' && +year >= 2008)).map(z => `<span><i class="${z[0]}"></i>${z[1]}</span>`).join('')}</div>${+year > BL_ARCHIV_BIS ? '<p class="small">Je nach DFB-Pokalsieger können sich die Europapokal-Plätze verschieben.</p>' : ''}`;
   }).catch(() => fail('blt'));
   const blm = document.getElementById('blm');
   const close = box => { box.querySelector('.bmd').hidden = true; box.setAttribute('aria-expanded', false); box.querySelector('.bmx').textContent = '▾ Details'; };
@@ -1413,7 +1414,7 @@ function openClub(key) {
       ${scorers.length ? `<h4>Torschützen</h4><ul class="plist">${scorers.map(([n, c]) => `<li><span>${esc(n)}</span><b>${c}</b></li>`).join('')}</ul>` : ''}
       <h4>Spielplan</h4><ul class="plist sp">${mine.map(g => { const r = res(g), home = g.team1.teamId === me.teamId;
         return `<li><span><span class="small">${g.group.groupOrderID}.</span> ${home ? 'H' : 'A'} · ${esc(blName(opp(g)))}</span>${r ? `<b class="r${r.o}">${r.a}:${r.b}</b>` : `<span class="small">${new Date(g.matchDateTime).toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit'})}</span>`}</li>`; }).join('')}</ul>
-      <p class="small">Daten: ${blSrc()}</p>`;
+      `;
   }).catch(() => { const box = document.getElementById('clubBL'); if (box) box.innerHTML = '<p class="e">Spielplan und Tabelle konnten gerade nicht geladen werden.</p>'; });
 }
 
