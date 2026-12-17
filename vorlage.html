@@ -306,6 +306,9 @@ body.sheetopen{overflow:hidden}
 .fS{background:var(--up)}.fU{background:#9aa79f}.fN{background:var(--down)}
 .sp b.rS{color:var(--up)}.sp b.rN{color:var(--down)}
 @media(max-width:600px){.sheet{padding:0}.shp{border-radius:0;min-height:100%;padding:16px 14px 30px}.shh h2{font-size:26px}}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--pitch);border-color:var(--pitch);color:#fff}
 .halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .mdnav{display:inline-flex;align-items:center;gap:6px}
 .arr{border:1px solid var(--line);background:var(--card);color:var(--pitch);font-size:20px;font-weight:700;width:40px;height:38px;border-radius:8px;cursor:pointer;line-height:1}
@@ -488,7 +491,7 @@ nameSeg.addEventListener('click', e => { const b = e.target.closest('button'); i
 
 // Navigation
 const nav = document.getElementById('nav');
-const VIEWS = [['start', 'Mein Spieltag'], ['tabelle', 'Tabelle'], ['bericht', 'Spieltagsbericht'], ['spieler', 'Spieler'], ['rekorde', 'Rekorde'], ['elf', 'Elf des Spieltags'], ['vergleich', 'Vergleich'], ['race', 'Bar-Chart-Race'], ['gewinne', 'Gewinne']];
+const VIEWS = [['start', 'Mein Spieltag'], ['tabelle', 'Tabelle'], ['spieler', 'Spieler'], ['vergleich', 'Direktvergleich'], ['gewinne', 'Gewinne'], ['bericht', 'Spieltagsbericht'], ['statistik', 'Statistiken']];
 function buildNav() {
   nav.innerHTML = `<div class="grp">Saison ${esc(S.saison)}</div>` + VIEWS.map(v => `<button role="tab" data-v="${v[0]}"><span class="t">${v[1]}</span></button>`).join('') +
     `<div class="grp">Echte Bundesliga</div><button role="tab" data-v="bundesliga"><span class="t">Ergebnisse &amp; Tabelle</span></button>` +
@@ -543,7 +546,7 @@ const form = t => '<span class="form">' + t.pts.slice(-5).map(p => {
 }).join('') + '</span>';
 const heat = v => v === 0 ? '' : `background:rgba(${v > 0 ? '18,122,69' : '192,38,45'},${(0.08 + Math.min(1, Math.abs(v) / pmax) * 0.5).toFixed(2)})`;
 
-const main = document.getElementById('main');
+let main = document.getElementById('main');
 let cleanup = [];
 
 /* ---------- Tabelle ---------- */
@@ -620,11 +623,9 @@ function viewSpieler() {
   const owned = P.filter(p => p.own.length);
   const buy = owned.filter(p => p.eins >= 3).sort((a, b) => b.ppm - a.ppm).slice(0, 5);
   const flop = owned.slice().sort((a, b) => a.pts - b.pts || b.own.length - a.own.length).slice(0, 5);
-  const dmg = owned.slice().sort((a, b) => a.pts * a.own.length - b.pts * b.own.length).slice(0, 5);
-  main.innerHTML = `<div class="stack"><div class="three">
+  main.innerHTML = `<div class="stack"><div class="cols">
     <div class="card"><h3>Bester Kauf</h3><p class="cap">Meiste Punkte pro Million Kaufpreis (mindestens 3 Einsätze)</p>${li5(buy, p => `<b class="big u">${de(p.ppm)}</b>`)}</div>
     <div class="card"><h3>Größter Flop</h3><p class="cap">Wenigste Punkte in dieser Saison</p>${li5(flop, p => `<b class="big d">${p.pts}</b>`)}</div>
-    <div class="card"><h3>Teuerster Irrtum</h3><p class="cap">Hat am meisten Teams Punkte gekostet: seine Punkte mal die Zahl der Teams, die ihn haben</p>${li5(dmg, p => `<b class="big d">${p.pts * p.own.length}</b>`)}</div>
   </div>
   <div class="card"><h3>Alle Spieler</h3><p class="cap">Alle ${P.length} Spieler, die in dieser Saison in mindestens einem Team stehen. Tippe auf eine Spaltenüberschrift zum Sortieren.</p>
   <div class="tools"><input id="q" type="search" placeholder="Spieler oder Verein suchen" value="${esc(pst.q)}">
@@ -682,10 +683,7 @@ function viewRekorde() {
     ${rec('Stärkster Spieltag der Liga', de(ba.mx), 'Ø Punkte aller Teams', mds(ba.w))}
     ${rec('Schwächster Spieltag der Liga', de(-wa.mx), 'Ø Punkte aller Teams', mds(wa.w))}
   </div>
-  <div class="card"><h3>Glückspilz und Pechvogel</h3><p class="cap">Wer an welchem Spieltag in der Tabelle am weitesten nach oben geklettert bzw. abgerutscht ist</p>
-  <div class="scroll"><table><thead><tr><th class="l">Sp.</th><th class="l">Glückspilz</th><th></th><th class="l">Pechvogel</th><th></th></tr></thead><tbody>
-  ${Array.from({length: N - 1}, (_, k) => N - 1 - k).map(m => { const l = lp(m); return `<tr><td class="l e">${m + 1}.</td><td class="l">${esc(names(l.luck))}</td><td class="u">▲${l.mx}</td><td class="l">${esc(names(l.bad))}</td><td class="d">▼${-l.mn}</td></tr>`; }).join('')}
-  </tbody></table></div></div></div>`;
+  </div>`;
 }
 
 /* ---------- Elf des Spieltags & Ideal-Elf ---------- */
@@ -747,7 +745,7 @@ function viewElf() {
 /* ---------- Vergleich ---------- */
 const famOf = t => D.familie[t.manager] || persons(t.manager)[0].split(/\s+/).pop();
 
-function viewVergleich() {
+function viewVergleich(mode = 'vs') {
   vsA ??= mine || order[0]; vsB ??= order.find(t => t !== vsA);
   const opts = s => order.map(t => `<option value="${t.no}"${t === s ? ' selected' : ''}>${t.rk[L]}. ${esc(nm(t))}</option>`).join('');
   const owned = P.filter(p => p.own.length).sort((a, b) => b.own.length - a.own.length || a.name.localeCompare(b.name, 'de'));
@@ -755,17 +753,20 @@ function viewVergleich() {
   const fam = {}; T.forEach(t => (fam[famOf(t)] ??= []).push(t));
   const fams = Object.entries(fam).filter(([, a]) => a.length > 1).map(([f, a]) => ({f, a, s: sum(a.map(t => t.cum[L])), avg: sum(a.map(t => t.cum[L])) / a.length})).sort((x, y) => y.avg - x.avg);
   const fmx = Math.max(...fams.map(x => x.avg), 1), single = Object.values(fam).filter(a => a.length === 1).length;
-  main.innerHTML = `<div class="stack">
+  main.innerHTML = mode === 'vs' ? `<div class="stack">
   <div class="card"><div class="row2"><h3>Direktvergleich</h3><span><select class="sel" id="va">${opts(vsA)}</select> gegen <select class="sel" id="vb">${opts(vsB)}</select></span></div><div id="vsOut" style="margin-top:16px"></div></div>
-  <div class="cols">
+  </div>`
+    : mode === 'wif' ? `<div class="stack" style="max-width:900px">
     <div class="card"><div class="row2"><h3>Was wäre, wenn …</h3></div><p class="cap">… ein Spieler in keinem Team gewesen wäre? Wähle einen Spieler und sieh, wie die Tabelle ohne seine Punkte aussähe. Grob gerechnet: Minuspunkte bleiben, wie sie sind.</p>
       <select class="sel" id="wif">${owned.map(p => `<option value="${esc(p.name + '|' + p.club)}"${p.name + '|' + p.club === wifName ? ' selected' : ''}>${esc(p.name)} (${esc(p.club)}) · ${p.pts} Pkt. · in ${p.own.length} Teams</option>`).join('')}</select>
       <div class="scroll" style="margin-top:12px"><table><thead><tr><th class="l">Pl.</th><th class="l">vorher</th><th class="l">Team</th><th>Punkte</th><th>Δ</th></tr></thead><tbody id="wifT"></tbody></table></div></div>
+  </div>`
+    : `<div class="stack" style="max-width:900px">
     <div class="card"><h3>Familienwertung</h3><p class="cap">Durchschnittliche Gesamtpunkte pro Familie (gleicher Nachname). Gewertet werden Familien mit mindestens zwei Teams.</p>
       ${fams.map((x, i) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row2"><b>${i + 1}. Familie ${esc(x.f)}</b><span class="big">${de(x.avg, 1)}</span></div>
         <div style="height:10px;background:var(--soft);border-radius:5px;margin:6px 0"><div style="height:10px;width:${(x.avg / fmx * 100).toFixed(1)}%;background:var(--pitch);border-radius:5px"></div></div>
         <span class="small">${x.a.length} Teams · zusammen ${x.s} Pkt. · ${x.a.sort((p, q) => p.rk[L] - q.rk[L]).map(t => `${esc(t.manager)} (${t.rk[L]}.)`).join(', ')}</span></div>`).join('')}</div>
-  </div></div>`;
+  </div>`;
   const vsDraw = () => {
     const a = vsA, b = vsB, md = Array.from({length: N}, (_, m) => m);
     const wa = md.filter(m => a.pts[m] > b.pts[m]).length, wb = md.filter(m => b.pts[m] > a.pts[m]).length;
@@ -780,8 +781,10 @@ function viewVergleich() {
       <p class="cap" style="margin-top:14px">Punktdifferenz je Spieltag · grün nach oben = ${esc(nm(a))} besser, orange nach unten = ${esc(nm(b))} besser</p>${bars}
       <div class="three"><div><b>Nur ${esc(nm(a))}</b> <span class="small">(${sum(oa.map(p => sum(p.pts)))} Pkt.)</span>${pl(oa)}</div><div><b>Gemeinsame Spieler</b> <span class="small">(${both.length})</span>${pl(both)}</div><div><b>Nur ${esc(nm(b))}</b> <span class="small">(${sum(ob.map(p => sum(p.pts)))} Pkt.)</span>${pl(ob)}</div></div>`;
   };
+  if (mode === 'vs') {
   document.getElementById('va').addEventListener('change', e => { vsA = byNo(e.target.value); vsDraw(); });
   document.getElementById('vb').addEventListener('change', e => { vsB = byNo(e.target.value); vsDraw(); });
+  vsDraw(); }
   const wifDraw = () => {
     const [pn, cl] = wifName.split('|');
     const res = T.map(t => { const p = t.players.find(p => p.name === pn && p.club === cl); return {t, pts: t.cum[L] - (p ? sum(p.pts) : 0), d: p ? -sum(p.pts) : 0}; });
@@ -789,8 +792,7 @@ function viewVergleich() {
     document.getElementById('wifT').innerHTML = res.sort((a, b) => a.rk - b.rk || a.t.no - b.t.no).map(r => { const ch = r.rk - r.t.rk[L];
       return `<tr class="${r.d ? 'chg' : ''}${isMine(r.t) ? ' mine' : ''}"><td class="l big">${r.rk}.</td><td class="l small">${r.t.rk[L]}. ${ch < 0 ? `<span class="u">▲${-ch}</span>` : ch > 0 ? `<span class="d">▼${ch}</span>` : ''}</td><td class="l">${esc(nm(r.t))}</td><td class="big">${r.pts}</td><td class="small">${r.d ? sg(r.d) : ''}</td></tr>`; }).join('');
   };
-  document.getElementById('wif').addEventListener('change', e => { wifName = e.target.value; wifDraw(); });
-  vsDraw(); wifDraw();
+  if (mode === 'wif') { document.getElementById('wif').addEventListener('change', e => { wifName = e.target.value; wifDraw(); }); wifDraw(); }
 }
 
 /* ---------- Bar-Chart-Race ---------- */
@@ -830,6 +832,17 @@ function viewRace() {
   rs.addEventListener('input', () => { stop(); f = +rs.value; });
   cleanup.push(() => cancelAnimationFrame(raf));
   raf = requestAnimationFrame(frame);
+}
+
+/* ---------- Statistiken (seltener genutzte Auswertungen) ---------- */
+const STATS = [['rekorde', 'Rekorde', viewRekorde], ['elf', 'Elf des Spieltags', viewElf], ['race', 'Bar-Chart-Race', viewRace],
+  ['wasware', 'Was wäre, wenn', () => viewVergleich('wif')], ['familie', 'Familienwertung', () => viewVergleich('fam')]];
+let statTab = 'rekorde';
+function viewStatistik() {
+  main.innerHTML = `<div class="stack"><div><h2>Statistiken</h2><div class="tabs" role="tablist">${STATS.map(([k, l]) => `<button role="tab" data-s="${k}" aria-selected="${k === statTab}">${l}</button>`).join('')}</div></div><div id="statBody"></div></div>`;
+  main.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; statTab = b.dataset.s; cleanup.forEach(f => f()); cleanup = []; viewStatistik(); });
+  const outer = main; main = document.getElementById('statBody');
+  try { (STATS.find(x => x[0] === statTab) || STATS[0])[2](); } finally { main = outer; }
 }
 
 /* ---------- Gewinne ---------- */
@@ -1206,7 +1219,8 @@ function route() {
   nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === h));
   main.classList.toggle('wide', h === 'geschichte');
   main.classList.toggle('team', h.startsWith('team-'));
-  const V = {tabelle: viewTabelle, spieler: viewSpieler, rekorde: viewRekorde, elf: viewElf, vergleich: viewVergleich, race: viewRace, gewinne: viewGewinne, bericht: viewBericht, geschichte: viewGeschichte, start: viewStart, bundesliga: viewBL};
+  const V = {tabelle: viewTabelle, spieler: viewSpieler, rekorde: viewRekorde, elf: viewElf, vergleich: viewVergleich, race: viewRace, gewinne: viewGewinne, bericht: viewBericht, geschichte: viewGeschichte, start: viewStart, bundesliga: viewBL, statistik: viewStatistik, vergleich: () => viewVergleich('vs')};
+  if (STATS.some(x => x[0] === h)) { statTab = h; h = 'statistik'; nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === h)); }
   if (h.startsWith('team-')) viewTeam(+h.slice(5)); else (V[h] || viewTabelle)();
   window.scrollTo(0, 0);
 }
