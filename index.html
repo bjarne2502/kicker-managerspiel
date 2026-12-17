@@ -36,7 +36,7 @@ header .hs{border-color:rgba(255,255,255,.35)}header .hs button{background:trans
 
 .app{display:grid;grid-template-columns:250px minmax(0,1fr);align-items:start;min-height:calc(100vh - 60px)}
 #side{position:sticky;top:0;max-height:100vh;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:10px 10px 30px}
-.hctl{display:contents}
+.hctl{display:contents}.cap2{display:none}
 .mbtn,.hsum,.scrim{display:none}
 .nowb{order:4;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#fff;font:500 14px Inter,sans-serif;border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap;transition:background .15s}
 .nowb:hover{background:rgba(255,255,255,.2)}.nowb .ml{display:none}.nowb b{font:700 17px "Barlow Condensed",sans-serif;color:var(--acc)}.nowb svg{color:var(--acc)}
@@ -82,12 +82,13 @@ header h1{white-space:nowrap;flex:1 1 auto;min-width:0;overflow:hidden;text-over
 #side{position:fixed;top:0;left:0;bottom:0;width:min(320px,86vw);max-height:none;z-index:60;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.3);border-right:0}
 body.menu #side{transform:none}
 body.menu .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55}
-#mslot .hctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 6px 14px;margin-bottom:6px;border-bottom:1px solid var(--line)}
-#mslot .hsel,#mslot select{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;max-width:100%}
-#mslot .st{color:var(--mut);font-size:13px}
-#mslot .lead{margin:0;width:100%}
-#mslot .hs{border-color:var(--line)}#mslot .hs button{color:var(--ink)}#mslot .hs button[aria-pressed=true]{background:var(--pitch);color:#fff}
-#mslot label{color:var(--ink);width:100%}#mslot label select{flex:1}
+#mslot .hctl{display:grid;grid-template-columns:78px minmax(0,1fr);grid-template-areas:"lead lead" "c1 season" "c2 md" "c3 mine";gap:8px 10px;align-items:center;margin:4px 2px 12px;padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+#mslot .cap2{display:block;font-size:13px;font-weight:600;color:var(--mut)}#mslot .c1{grid-area:c1}#mslot .c2{grid-area:c2}
+#mslot #season{grid-area:season}#mslot #mdSel{grid-area:md}#mslot .st{display:none}
+#mslot .hsel,#mslot select{width:100%;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 6px 9px 9px;font:600 14px Inter,sans-serif;max-width:none;min-height:42px}
+#mslot .lead{grid-area:lead;margin:0 0 6px;background:var(--mine);color:#4a3800;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.3}
+#mslot .lead::before{content:"🏆 "}
+#mslot .mylbl{display:contents}#mslot .mylbl span{grid-area:c3;font-size:13px;font-weight:600;color:var(--mut)}#mslot .mylbl select{grid-area:mine}
 main{padding:14px 12px 40px}
 .hm{display:none}
 #tab td.tm{white-space:normal}
@@ -138,6 +139,7 @@ svg text{font-family:Inter,sans-serif}
 tr.champ td{background:#fff6d6}
 .pst td.tm{white-space:normal}.pst td.tm span{display:block}
 @media(max-width:600px){.kpis.pk6{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.facts li{flex-direction:column;gap:2px}.facts li b{text-align:left}}
+.btn.wab{display:inline-flex;align-items:center;gap:8px;background:#1f9d55;border-color:#1f9d55;color:#fff}.btn.wab:disabled{opacity:.7}
 </style>
 </head>
 <body>
@@ -147,11 +149,12 @@ tr.champ td{background:#fff6d6}
   <span class="hsum"><button class="hx" id="hprev" aria-label="Vorheriger Spieltag">‹</button><select id="hmd" aria-label="Spieltag"></select><button class="hx" id="hnext" aria-label="Nächster Spieltag">›</button></span>
   <button id="nowBtn" class="nowb" hidden title="Zur laufenden Saison und zum neuesten Spieltag"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 5l8 7-8 7z M14 5l8 7-8 7z" fill="currentColor"/></svg><span class="nl">Zum aktuellen</span><b id="nowMd" class="nl"></b><span class="nl"> Spieltag</span><span class="ml">Aktuell</span></button>
   <div id="hctl" class="hctl">
+    <span class="cap2 c1">Saison</span><span class="cap2 c2">Spieltag</span>
     <select id="season" class="hsel" aria-label="Saison"></select>
     <span class="st">nach dem</span>
     <select id="mdSel" class="hsel" aria-label="Spieltag"></select>
     <span class="lead" id="lead"></span>
-    <label>Mein Team <select id="mine"></select></label>
+    <label class="mylbl"><span>Mein Team</span> <select id="mine"></select></label>
   </div>
 </header>
 <div class="toast" id="toast" hidden role="status"></div>
@@ -537,7 +540,7 @@ function chrome() {
 
 // Navigation
 const nav = document.getElementById('nav');
-const VIEWS = [['start', 'Mein Spieltag'], ['tabelle', 'Tabelle'], ['spieler', 'Spieler'], ['bericht', 'Spieltagsbericht'], ['statistik', 'Statistiken']];
+const VIEWS = [['start', 'Mein Spieltag'], ['tabelle', 'Tabelle'], ['spieler', 'Spieler'], ['bericht', 'Spieltagsbericht für WhatsApp'], ['statistik', 'Statistiken']];
 function buildNav() {
   nav.innerHTML = `<div class="grp">Saison ${esc(S.saison)}</div>` + VIEWS.map(v => `<button role="tab" data-v="${v[0]}"><span class="t">${v[1]}</span></button>`).join('') +
     `<div class="grp">Echte Bundesliga</div><button role="tab" data-v="bundesliga"><span class="t">Ergebnisse &amp; Tabelle</span></button>` +
@@ -970,37 +973,62 @@ function report(m) {
   return {text: lines.join('\n'), w, l, star, ord, m};
 }
 function drawReport(cv, r) {
-  const W = 1080, H = 1350, x = cv.getContext('2d'); cv.width = W; cv.height = H;
+  const W = 1080, n = r.ord.length, RH = 50, x0 = cv.getContext('2d');
   const F = (w, s) => `${w} ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`, I = (w, s) => `${w} ${s}px Inter, Arial, sans-serif`;
-  const fit = (t, max) => { if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+  const win = r.w.w, wl = win.length;
+  const winH = wl <= 1 ? 170 : 110 + Math.min(wl, 4) * 58;           // Siegerkasten wächst mit der Zahl der Sieger
+  const facts = [r.l && ['Glückspilz', `${names(r.l.luck)}  ▲${r.l.mx}`, '#127a45'], r.l && ['Pechvogel', `${names(r.l.bad)}  ▼${-r.l.mn}`, '#c0262d'],
+    r.star && ['Spieler des Spieltags', `${r.star.name} (${r.star.club}) · ${r.star.g[r.m][2]} Pkt.`, '#14201a']].filter(Boolean);
+  const yWin = 290, yFacts = yWin + winH + 40, yTab = yFacts + facts.length * 54 + 50, H = yTab + 70 + n * RH + 90;
+  cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  const fit = (t, max) => { t = String(t); if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
   x.fillStyle = '#f4f6f3'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < W; i += 140) { x.fillStyle = '#0e5a36'; x.fillRect(i, 0, 70, 250); x.fillStyle = '#0b4a2c'; x.fillRect(i + 70, 0, 70, 250); }
   x.fillStyle = '#fff'; x.font = I(500, 34); x.fillText(`Managerspiel ${S.saison}`, 60, 90);
   x.font = F(800, 110); x.fillText(`${r.m + 1}. Spieltag`, 60, 205);
-  x.fillStyle = '#ffd23f'; x.beginPath(); x.roundRect(60, 290, W - 120, 170, 18); x.fill();
-  x.fillStyle = '#1a1400'; x.font = I(600, 28); x.fillText(r.w.w.length > 1 ? 'Spieltagssieger (geteilt)' : 'Spieltagssieger', 96, 340);
-  x.font = F(800, 64); x.fillText(fit(names(r.w.w), W - 380), 96, 420); x.textAlign = 'right'; x.font = F(800, 96); x.fillText(r.w.mx, W - 96, 425); x.textAlign = 'left';
-  x.fillStyle = '#14201a'; x.font = F(700, 48); x.fillText('Tabelle', 60, 540);
-  r.ord.slice(0, 10).forEach((t, i) => { const y = 600 + i * 52, d = r.m ? t.rk[r.m - 1] - t.rk[r.m] : 0;
-    x.fillStyle = i % 2 ? '#f4f6f3' : '#fff'; x.fillRect(60, y - 36, W - 120, 52);
-    x.fillStyle = '#14201a'; x.font = F(700, 36); x.fillText(t.rk[r.m] + '.', 80, y);
-    x.font = I(600, 24); x.fillStyle = d > 0 ? '#127a45' : d < 0 ? '#c0262d' : '#66756c'; x.fillText(d > 0 ? '▲' + d : d < 0 ? '▼' + -d : '–', 150, y - 4);
-    x.fillStyle = '#14201a'; x.font = I(500, 28); x.fillText(fit(nm(t), 600), 230, y - 2);
-    x.textAlign = 'right'; x.font = F(700, 38); x.fillText(t.cum[r.m], W - 80, y); x.textAlign = 'left'; });
-  let y = 1160;
-  x.font = I(500, 26);
-  const row = (lbl, val, col) => { x.fillStyle = '#66756c'; x.fillText(lbl, 60, y); x.fillStyle = col; x.font = I(700, 28); x.fillText(fit(val, W - 340), 300, y); x.font = I(500, 26); y += 48; };
-  if (r.l) { row('Glückspilz', `${names(r.l.luck)} ▲${r.l.mx}`, '#127a45'); row('Pechvogel', `${names(r.l.bad)} ▼${-r.l.mn}`, '#c0262d'); }
-  if (r.star) row('Spieler des Tages', `${r.star.name} (${r.star.club}) · ${r.star.g[r.m][2]} Pkt.`, '#14201a');
+  // Spieltagssieger: bei mehreren jeder Name in eigener Zeile
+  x.fillStyle = '#ffd23f'; x.beginPath(); x.roundRect(60, yWin, W - 120, winH, 18); x.fill();
+  x.fillStyle = '#1a1400'; x.font = I(600, 28); x.fillText(wl > 1 ? `Spieltagssieger (${wl} punktgleich)` : 'Spieltagssieger', 96, yWin + 50);
+  x.textAlign = 'right'; x.font = F(800, 96); x.fillText(r.w.mx, W - 96, yWin + (wl > 1 ? 130 : 135)); x.font = I(600, 24); x.fillText('Punkte', W - 96, yWin + (wl > 1 ? 165 : 160)); x.textAlign = 'left';
+  if (wl === 1) { x.font = F(800, 64); x.fillText(fit(nm(win[0]), W - 400), 96, yWin + 130); }
+  else { const show = wl > 4 ? [...win.slice(0, 3).map(t => nm(t)), `und ${wl - 3} weitere`] : win.map(t => nm(t));
+    x.font = F(800, 52); show.forEach((t, i) => x.fillText(fit(t, W - 400), 96, yWin + 115 + i * 58)); }
+  // Glückspilz, Pechvogel, Spieler des Spieltags
+  let y = yFacts;
+  facts.forEach(([lbl, val, col]) => { x.font = I(500, 26); x.fillStyle = '#66756c'; x.fillText(lbl, 60, y); x.fillStyle = col; x.font = I(700, 28); x.fillText(fit(val, W - 420), 360, y); y += 54; });
+  // Tabelle mit allen Plätzen
+  x.fillStyle = '#14201a'; x.font = F(700, 48); x.fillText('Tabelle', 60, yTab);
+  x.font = I(600, 22); x.fillStyle = '#66756c'; x.textAlign = 'right'; x.fillText('Spieltag', W - 230, yTab); x.fillText('Gesamt', W - 80, yTab); x.textAlign = 'left';
+  const won = new Set(win);
+  r.ord.forEach((t, i) => { const yy = yTab + 60 + i * RH, base = yy + 34, d = r.m ? t.rk[r.m - 1] - t.rk[r.m] : 0;
+    x.fillStyle = won.has(t) ? '#fff1b8' : i % 2 ? '#eef2ee' : '#fff'; x.fillRect(60, yy, W - 120, RH);
+    x.fillStyle = '#14201a'; x.font = F(700, 34); x.textAlign = 'right'; x.fillText(t.rk[r.m] + '.', 130, base); x.textAlign = 'left';
+    x.font = I(600, 20); x.fillStyle = d > 0 ? '#127a45' : d < 0 ? '#c0262d' : '#9aa59e'; x.fillText(d > 0 ? '▲' + d : d < 0 ? '▼' + -d : '–', 150, base - 3);
+    x.fillStyle = '#14201a'; x.font = I(500, 27); x.fillText(fit(nm(t), W - 560), 220, base - 2);
+    x.textAlign = 'right'; x.font = I(500, 24); x.fillStyle = t.pts[r.m] < 0 ? '#c0262d' : '#3c4a42'; x.fillText(sg(t.pts[r.m]), W - 230, base - 2);
+    x.fillStyle = '#14201a'; x.font = F(700, 36); x.fillText(t.cum[r.m], W - 80, base); x.textAlign = 'left'; });
+  x.font = I(500, 22); x.fillStyle = '#66756c'; x.fillText('bjarne2502.github.io/kicker-managerspiel', 60, H - 40);
 }
 function viewBericht() {
-  main.innerHTML = `<div class="card" style="max-width:760px"><div class="row2"><h3>Spieltagsbericht</h3>
-    <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select class="sel" id="rmdS">${mdOpts(repMd)}</select><a class="btn" id="dl" download>Bild herunterladen</a></span></div>
-    <p class="cap">Zum Teilen in der WhatsApp-Gruppe</p><canvas id="rcv" style="max-width:560px"></canvas></div>`;
-  const cv = document.getElementById('rcv');
-  const draw = () => { drawReport(cv, report(repMd));
-    const a = document.getElementById('dl'); a.href = cv.toDataURL('image/png'); a.download = `Managerspiel_${repMd + 1}_Spieltag.png`; };
+  main.innerHTML = `<div class="card" style="max-width:760px"><h3>Spieltagsbericht für WhatsApp</h3>
+    <p class="cap">Das Bild zeigt Spieltagssieger, Glückspilz, Pechvogel, Spieler des Spieltags und die komplette Tabelle.</p>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><select class="sel" id="rmdS">${mdOpts(repMd)}</select>
+      <button class="btn wab" id="shr"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><span>Bild teilen</span></button></div>
+    <canvas id="rcv" style="max-width:560px;width:100%;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.08)"></canvas></div>`;
+  const cv = document.getElementById('rcv'), btn = document.getElementById('shr');
+  const draw = () => drawReport(cv, report(repMd));
   document.getElementById('rmdS').addEventListener('change', e => { repMd = +e.target.value; draw(); });
+  btn.addEventListener('click', async () => {
+    const label = btn.querySelector('span'), old = label.textContent; btn.disabled = true; label.textContent = 'Bild wird erstellt …';
+    try {
+      const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+      const fname = `Managerspiel_${S.saison.replace('/', '-')}_${repMd + 1}_Spieltag.png`, file = new File([blob], fname, {type: 'image/png'});
+      if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file]}); } catch (e) {} }
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); showToast('<b>Bild gespeichert</b>Teilen geht direkt nur auf dem Handy – hier wurde das Bild heruntergeladen.'); }
+    } catch (e) { showToast('<b>Das Bild konnte nicht erstellt werden</b>'); }
+    btn.disabled = false; label.textContent = old;
+  });
   draw();
   if (document.fonts) document.fonts.ready.then(() => { if (document.getElementById('rcv') === cv) draw(); });
 }
