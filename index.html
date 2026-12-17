@@ -258,13 +258,19 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .bmr b{font:700 22px "Barlow Condensed",sans-serif;min-width:24px;text-align:right}
 .bmr.win .tn{font-weight:700}
 .bmg{display:block;margin-top:4px;line-height:1.4}
-.bm{cursor:pointer}.bm:hover{background:#fafcfa}
-.bmx{display:block;text-align:right;color:var(--pitch);font-weight:600}
-.bmd{cursor:auto;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px}
-.bmd h4{margin:10px 0 4px;font-size:14px}
+.bm{cursor:pointer;border-radius:10px;transition:background .15s}.bm:hover{background:#fafcfa}
+.bmx{display:block;width:max-content;margin:6px 0 0 auto;padding:4px 12px;border:1px solid var(--pitch);border-radius:999px;color:var(--pitch);font-weight:600}
+.bm[aria-expanded=true]{background:var(--soft);box-shadow:inset 4px 0 0 var(--pitch);padding:10px 10px 12px 14px;margin:6px 0;border-bottom-color:transparent}
+.bm[aria-expanded=true] .bmx{background:var(--pitch);color:#fff}
+.bmd{cursor:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.bmdh{font-weight:700;color:var(--pitch);padding-bottom:8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.bmd h4{margin:12px 0 4px;font-size:14px}
+.bmd h5{margin:4px 0 2px;font-size:13px}
 .gl{list-style:none;margin:0;padding:0;font-size:14px}
-.gl li{display:flex;gap:10px;padding:3px 0}.gl li.g2{flex-direction:row-reverse;text-align:right}
-.gl .gm{color:var(--mut);min-width:30px}
+.gl li{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.gl .gm{color:var(--mut);min-width:30px;text-align:right}.gl b{min-width:32px}
+.pv{display:flex;align-items:baseline;gap:8px;flex:none}.pv b{min-width:28px;text-align:right}
+.plist li{align-items:center}
 .bmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .plist li.mine{background:var(--mine)}
 @media(max-width:600px){.bmp{grid-template-columns:1fr}}
@@ -838,13 +844,13 @@ function matchDetail(g, m) {
   if (!g) return '';
   let a = 0, b = 0;
   const goals = (g.goals || []).map(x => { const t1 = x.scoreTeam1 > a; a = x.scoreTeam1 ?? a; b = x.scoreTeam2 ?? b;
-    return `<li class="${t1 ? 'g1' : 'g2'}"><span class="gm">${x.matchMinute ?? ''}'</span><b>${a}:${b}</b><span>${esc(x.goalGetterName || '')}${x.isPenalty ? ' (Elfmeter)' : ''}${x.isOwnGoal ? ' (Eigentor)' : ''}</span></li>`; }).join('');
+    return `<li><span class="gm">${x.matchMinute ?? ''}'</span><b>${a}:${b}</b>${crest(t1 ? g.team1 : g.team2, 18)}<span>${esc(x.goalGetterName || '')}${x.isPenalty ? ' <span class="small">(Elfmeter)</span>' : ''}${x.isOwnGoal ? ' <span class="small">(Eigentor)</span>' : ''}</span></li>`; }).join('');
   const info = [g.location?.locationStadium, g.location?.locationCity].filter(Boolean).join(', ') + (g.numberOfViewers ? ` · ${g.numberOfViewers.toLocaleString('de-DE')} Zuschauer` : '');
   const ours = m < N ? [g.team1, g.team2].map(tm => { const k = clubKey(tm);
     const list = P.filter(p => p.club === k && p.own.length).sort((x, y) => y.g[m][2] - x.g[m][2]);
-    return `<div><b class="small" style="color:var(--ink)">${esc(tm.teamName)}</b><ul class="plist">${list.map(p => `<li${mine && p.own.includes(mine) ? ' class="mine"' : ''}><span>${pname(p, 18)} <span class="small" title="${esc(p.own.map(nm).join(', '))}">${p.own.length} Team${p.own.length === 1 ? '' : 's'}</span></span><span>${p.g[m][0] != null ? `<span class="small">Note ${de(p.g[m][0])}${p.g[m][1] ? ` · ${p.g[m][1]} Tor${p.g[m][1] > 1 ? 'e' : ''}` : ''}</span> <b>${sg(p.g[m][2])}</b>` : '<span class="small e">ohne Note</span>'}</span></li>`).join('') || '<li class="e">Kein Spieler im Managerspiel</li>'}</ul></div>`; }).join('')
+    return `<div><h5 class="pn">${crest(tm, 18)}<span>${esc(tm.teamName)}</span></h5><ul class="plist">${list.map(p => `<li${mine && p.own.includes(mine) ? ' class="mine"' : ''} title="${esc(p.own.map(nm).join(', '))}"><span>${pname(p, 20, `in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}`)}</span><span class="pv">${p.g[m][0] != null ? `<span class="small">Note ${de(p.g[m][0])}${p.g[m][1] ? ` · ${p.g[m][1]} Tor${p.g[m][1] > 1 ? 'e' : ''}` : ''}</span><b>${sg(p.g[m][2])}</b>` : '<span class="small e">ohne Note</span>'}</span></li>`).join('') || '<li class="e">Kein Spieler im Managerspiel</li>'}</ul></div>`; }).join('')
     : '<p class="e">Für diesen Spieltag gibt es noch keine Managerspiel-Daten.</p>';
-  return `${info ? `<p class="small">${esc(info)}</p>` : ''}${goals ? `<h4>Torfolge</h4><ol class="gl">${goals}</ol>` : ''}
+  return `<div class="bmdh">Spieldetails · ${esc(g.team1.teamName)} – ${esc(g.team2.teamName)}</div>${info ? `<p class="small">📍 ${esc(info)}</p>` : ''}${goals ? `<h4>Torfolge</h4><ol class="gl">${goals}</ol>` : ''}
     <h4>Spieler im Managerspiel</h4><p class="small">Punkte am ${m + 1}. Spieltag · „Teams“ = wie viele Manager ihn haben</p><div class="bmp">${ours}</div>`;
 }
 let blMd = null;
@@ -878,7 +884,7 @@ function viewBL() {
   const blm = document.getElementById('blm');
   const toggle = box => { const det = box.querySelector('.bmd'), open = det.hidden;
     if (open) det.innerHTML = matchDetail(games.find(g => g.matchID === +box.dataset.id), blMd - 1);
-    det.hidden = !open; box.setAttribute('aria-expanded', open); box.querySelector('.bmx').textContent = open ? '▴ weniger' : '▾ Details'; };
+    det.hidden = !open; box.setAttribute('aria-expanded', open); box.querySelector('.bmx').textContent = open ? '▴ Details schließen' : '▾ Details'; };
   blm.addEventListener('click', e => { const b = e.target.closest('.bm'); if (b && !e.target.closest('.bmd')) toggle(b); });
   blm.addEventListener('keydown', e => { const b = e.target.closest('.bm'); if (b && e.key === 'Enter') toggle(b); });
   document.getElementById('blmd').addEventListener('change', e => { blMd = +e.target.value; document.getElementById('blm').innerHTML = '<p class="e">Lade …</p>'; drawM(); });
