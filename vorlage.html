@@ -771,7 +771,7 @@ function viewElf() {
   const I = idealCache;
   const pct = I ? order.map(t => ({t, p: t.cum[L] / I.pts * 100})) : [];
   main.innerHTML = `<div class="stack"><div class="cols">
-    <div class="card"><div class="row2"><h3>Elf des Spieltags</h3><select class="sel" id="emd">${mdOpts(elfMd)}</select></div>
+    <div class="card"><div class="row2"><h3>Elf des ${elfMd + 1}. Spieltags</h3><button class="btn wab" id="elfShr">${SHARE_ICON}<span>Bild teilen</span></button></div>
       <p class="cap">Der beste Torhüter und die zehn besten Feldspieler des Spieltags. Gelb umrandet: Spieler aus deinem Team.</p><div id="elf"></div><div id="elfT" style="margin-top:14px"></div></div>
     <div class="card"><h3>Ideal-Elf der Saison</h3>
       <p class="cap">Das beste Team, das man im Nachhinein hätte kaufen können: 1 Torhüter und 10 Feldspieler für höchstens ${de(S.budget, 0)} Mio €, nur ein Spieler pro Verein.</p>
@@ -786,7 +786,8 @@ function viewElf() {
     const cnt = T.map(t => ({t, n: all.filter(p => p.own.includes(t)).length})).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 5);
     document.getElementById('elfT').innerHTML = `<b>Die meisten Spieler dieser Elf hatten</b><ol class="rank5">${cnt.map(x => `<li><span class="w">${esc(nm(x.t))}</span><b>${x.n}</b></li>`).join('')}</ol>`;
   };
-  document.getElementById('emd').addEventListener('change', e => { elfMd = +e.target.value; draw(); });
+  document.getElementById('elfShr').addEventListener('click', e => { const cv = document.createElement('canvas'); drawElf(cv, elfMd);
+    shareCanvas(cv, `Managerspiel_${S.saison.replace('/', '-')}_Elf_${elfMd + 1}_Spieltag.png`, e.currentTarget); });
   draw();
 }
 
@@ -970,6 +971,68 @@ function report(m) {
   if (mine) lines.push('', `Mein Team: ${nm(mine)} – Platz ${mine.rk[m]}, ${sg(mine.pts[m])} am Spieltag`);
   return {text: lines.join('\n'), w, l, star, ord, m};
 }
+/* ---------- Bilder teilen ---------- */
+const SHARE_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg>`;
+async function shareCanvas(cv, fname, btn) {
+  const label = btn.querySelector('span'), old = label.textContent; btn.disabled = true; label.textContent = 'Bild wird erstellt …';
+  try {
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png')), file = new File([blob], fname, {type: 'image/png'});
+    if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file]}); } catch (e) {} }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); showToast('<b>Bild gespeichert</b>Teilen geht direkt nur auf dem Handy – hier wurde das Bild heruntergeladen.'); }
+  } catch (e) { showToast('<b>Das Bild konnte nicht erstellt werden</b>'); }
+  btn.disabled = false; label.textContent = old;
+}
+// Trikot aufs Bild malen (gleiche Form und Farben wie in der Seite)
+function drawShirt(x, club, ps, cx, cy, size) {
+  let [b, sl, tr, pat] = CLUB[club] || ['#d5dbd7', '#d5dbd7', '#9aa79f'];
+  if (ps === 'Torhüter') [b, sl, tr, pat] = [tr === '#ffffff' ? '#2b2f2d' : tr, tr === '#ffffff' ? '#2b2f2d' : tr, b, ''];
+  x.save(); x.translate(cx - size / 2, cy - size / 2); x.scale(size / 32, size / 32);
+  x.fillStyle = b; x.fill(new Path2D('M10 4L6 6 1 11 5 15 8 13 8 29H24V13L27 15 31 11 26 6 22 4Q16 8 10 4Z'));
+  x.fillStyle = sl; x.fill(new Path2D('M6 6L1 11 5 15 8 13Z M26 6L31 11 27 15 24 13Z'));
+  x.fillStyle = tr; if (pat === 'stripes') [10.5, 14.5, 18.5].forEach(v => x.fillRect(v, 7, 2.6, 22)); if (pat === 'band') x.fillRect(8, 13, 16, 4);
+  x.strokeStyle = 'rgba(20,32,26,.35)'; x.lineWidth = 1; x.stroke(new Path2D('M10 4L6 6 1 11 5 15 8 13 8 29H24V13L27 15 31 11 26 6 22 4Q16 8 10 4Z'));
+  x.strokeStyle = tr; x.lineWidth = 2; x.beginPath(); x.moveTo(10, 4); x.quadraticCurveTo(16, 8, 22, 4); x.stroke();
+  x.restore();
+}
+function drawElf(cv, m) {
+  const e = elf(m), all = [...e.tw, ...e.fs], W = 1080, SC = 2;
+  const cnt = T.map(t => ({t, n: all.filter(p => p.own.includes(t)).length})).filter(x => x.n).sort((a, b) => b.n - a.n || a.t.rk[m] - b.t.rk[m]);
+  const top = cnt.filter(x => x.n >= (cnt[2]?.n ?? 0)).slice(0, 5);
+  const rows = [e.fs.slice(0, 3), e.fs.slice(3, 7), e.fs.slice(7, 10), e.tw], RH = 270, yP = 300, pH = rows.length * RH + 40, yB = yP + pH + 70;
+  const H = yB + 60 + top.length * 50 + 50;
+  cv.width = W * SC; cv.height = H * SC; const x = cv.getContext('2d'); x.scale(SC, SC);
+  const F = (w, s) => `${w} ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`, I = (w, s) => `${w} ${s}px Inter, Arial, sans-serif`;
+  const fit = (t, max) => { t = String(t); if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+  x.fillStyle = '#f4f6f3'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < W; i += 140) { x.fillStyle = '#0e5a36'; x.fillRect(i, 0, 70, 250); x.fillStyle = '#0b4a2c'; x.fillRect(i + 70, 0, 70, 250); }
+  x.fillStyle = '#fff'; x.font = I(500, 34); x.fillText(`Managerspiel ${S.saison}`, 60, 90);
+  x.font = F(800, 100); x.fillText(`Elf des ${m + 1}. Spieltags`, 60, 205);
+  // Spielfeld
+  x.save(); x.beginPath(); x.roundRect(40, yP, W - 80, pH, 22); x.clip();
+  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#13693f' : '#177a4a'; x.fillRect(40, yP + i * pH / 8, W - 80, pH / 8 + 1); }
+  x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 3;
+  x.strokeRect(60, yP + 20, W - 120, pH - 40); x.restore();
+  x.save(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 3; x.strokeRect(W / 2 - 200, yP + pH - 20 - 150, 400, 150); x.strokeRect(W / 2 - 90, yP + pH - 20 - 60, 180, 60);
+  x.beginPath(); x.arc(W / 2, yP + 20, 110, 0, Math.PI); x.stroke(); x.restore();
+  rows.forEach((row, ri) => { const cy = yP + 40 + ri * RH, cw = 230;
+    row.forEach((p, i) => { const cx = W / 2 + (i - (row.length - 1) / 2) * (row.length > 3 ? 240 : 300), y0 = cy;
+      x.fillStyle = 'rgba(255,255,255,.96)'; x.beginPath(); x.roundRect(cx - cw / 2, y0, cw, 236, 16); x.fill();
+      drawShirt(x, p.club, p.pos, cx, y0 + 56, 80);
+      x.fillStyle = '#ffd23f'; x.beginPath(); x.roundRect(cx + 42, y0 + 14, 66, 44, 22); x.fill();
+      x.fillStyle = '#1a1400'; x.font = F(800, 34); x.textAlign = 'center'; x.fillText(sg(p.g[m][2]), cx + 75, y0 + 48);
+      x.fillStyle = '#14201a'; x.font = I(700, 26); x.fillText(fit(p.name, cw - 20), cx, y0 + 134);
+      x.fillStyle = '#66756c'; x.font = I(500, 21); x.fillText(fit(p.club, cw - 20), cx, y0 + 168);
+      x.fillText(fit((p.g[m][0] != null ? 'Note ' + de(p.g[m][0]) + ' · ' : '') + `in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}`, cw - 16), cx, y0 + 202); x.textAlign = 'left'; }); });
+  // Wer hatte die meisten dieser Spieler
+  x.fillStyle = '#14201a'; x.font = F(700, 44); x.fillText('Die meisten dieser Spieler hatten', 60, yB);
+  x.textAlign = 'right'; x.font = I(600, 22); x.fillStyle = '#66756c'; x.fillText(`Elf zusammen: ${sum(all.map(p => p.g[m][2]))} Pkt.`, W - 60, yB); x.textAlign = 'left';
+  top.forEach((c, i) => { const y = yB + 30 + i * 50;
+    x.fillStyle = i % 2 ? '#eef2ee' : '#fff'; x.fillRect(60, y, W - 120, 50);
+    x.fillStyle = '#14201a'; x.font = I(600, 27); x.fillText(fit(nm(c.t), W - 360), 84, y + 34);
+    x.textAlign = 'right'; x.font = F(700, 34); x.fillText(`${c.n} Spieler`, W - 84, y + 36); x.textAlign = 'left'; });
+}
+
 function drawReport(cv, r) {
   const W = 1080, n = r.ord.length, RH = 50, x0 = cv.getContext('2d');
   const F = (w, s) => `${w} ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`, I = (w, s) => `${w} ${s}px Inter, Arial, sans-serif`;
@@ -1012,21 +1075,11 @@ function viewBericht() {
   main.innerHTML = `<div class="card" style="max-width:760px"><h3>Spieltagsbericht für WhatsApp</h3>
     <p class="cap">Das Bild zeigt Spieltagssieger, Glückspilz, Pechvogel, Spieler des Spieltags und die komplette Tabelle.</p>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-      <button class="btn wab" id="shr"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg><span>Bild teilen</span></button></div>
+      <button class="btn wab" id="shr">${SHARE_ICON}<span>Bild teilen</span></button></div>
     <canvas id="rcv" style="max-width:560px;width:100%;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.08)"></canvas></div>`;
   const cv = document.getElementById('rcv'), btn = document.getElementById('shr');
   const draw = () => drawReport(cv, report(repMd));
-  btn.addEventListener('click', async () => {
-    const label = btn.querySelector('span'), old = label.textContent; btn.disabled = true; label.textContent = 'Bild wird erstellt …';
-    try {
-      const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
-      const fname = `Managerspiel_${S.saison.replace('/', '-')}_${repMd + 1}_Spieltag.png`, file = new File([blob], fname, {type: 'image/png'});
-      if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file]}); } catch (e) {} }
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click();
-        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); showToast('<b>Bild gespeichert</b>Teilen geht direkt nur auf dem Handy – hier wurde das Bild heruntergeladen.'); }
-    } catch (e) { showToast('<b>Das Bild konnte nicht erstellt werden</b>'); }
-    btn.disabled = false; label.textContent = old;
-  });
+  btn.addEventListener('click', () => shareCanvas(cv, `Managerspiel_${S.saison.replace('/', '-')}_${repMd + 1}_Spieltag.png`, btn));
   draw();
   if (document.fonts) document.fonts.ready.then(() => { if (document.getElementById('rcv') === cv) draw(); });
 }
