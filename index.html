@@ -259,6 +259,9 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .bmp1 .tn.win{font-weight:800}
 .sc{background:var(--ink);color:#fff;border-radius:6px;padding:3px 10px;font:700 20px "Barlow Condensed",sans-serif;min-width:58px;text-align:center}
 .sc.open{background:var(--soft);color:var(--ink)}
+.mdnav{display:inline-flex;align-items:center;gap:6px}
+.arr{border:1px solid var(--line);background:var(--card);color:var(--pitch);font-size:20px;font-weight:700;width:40px;height:38px;border-radius:8px;cursor:pointer;line-height:1}
+.arr:hover{background:var(--soft)}.arr:disabled{color:var(--line);cursor:default;background:var(--card)}
 .bmt,.bmg{text-align:center}
 .bmg{display:block;margin-top:4px;line-height:1.4}
 .bm{cursor:pointer;border-radius:10px;transition:background .15s}.bm:hover{background:#fafcfa}
@@ -864,7 +867,7 @@ function viewBL() {
   const year = S.saison.slice(0, 4);
   blMd = blMd && blMd <= 34 ? blMd : Math.min(34, N);
   main.innerHTML = `<div class="cols">
-    <div class="card"><div class="row2"><h3>Ergebnisse</h3><select class="sel" id="blmd">${Array.from({length: 34}, (_, i) => `<option value="${i + 1}"${i + 1 === blMd ? ' selected' : ''}>${i + 1}. Spieltag</option>`).join('')}</select></div>
+    <div class="card"><div class="row2"><h3>Ergebnisse</h3><span class="mdnav"><button class="arr" id="blprev" aria-label="Vorheriger Spieltag">←</button><select class="sel" id="blmd">${Array.from({length: 34}, (_, i) => `<option value="${i + 1}"${i + 1 === blMd ? ' selected' : ''}>${i + 1}. Spieltag</option>`).join('')}</select><button class="arr" id="blnext" aria-label="Nächster Spieltag">→</button></span></div>
       <p class="cap">1. Bundesliga ${esc(S.saison)} · Daten: OpenLigaDB</p><div id="blm"><p class="e">Lade …</p></div></div>
     <div class="card"><h3>Tabelle</h3><p class="cap">Aktueller Stand der Saison ${esc(S.saison)} · Daten: OpenLigaDB</p><div class="scroll" id="blt"><p class="e">Lade …</p></div></div>
   </div>`;
@@ -893,7 +896,13 @@ function viewBL() {
     det.hidden = !open; box.setAttribute('aria-expanded', open); box.querySelector('.bmx').textContent = open ? '▴ Details schließen' : '▾ Details'; };
   blm.addEventListener('click', e => { const b = e.target.closest('.bm'); if (b && !e.target.closest('.bmd')) toggle(b); });
   blm.addEventListener('keydown', e => { const b = e.target.closest('.bm'); if (b && e.key === 'Enter') toggle(b); });
-  document.getElementById('blmd').addEventListener('change', e => { blMd = +e.target.value; document.getElementById('blm').innerHTML = '<p class="e">Lade …</p>'; drawM(); });
+  const go = md => { blMd = Math.max(1, Math.min(34, md)); document.getElementById('blmd').value = blMd;
+    document.getElementById('blprev').disabled = blMd === 1; document.getElementById('blnext').disabled = blMd === 34;
+    document.getElementById('blm').innerHTML = '<p class="e">Lade …</p>'; drawM(); };
+  document.getElementById('blmd').addEventListener('change', e => go(+e.target.value));
+  document.getElementById('blprev').addEventListener('click', () => go(blMd - 1));
+  document.getElementById('blnext').addEventListener('click', () => go(blMd + 1));
+  document.getElementById('blprev').disabled = blMd === 1; document.getElementById('blnext').disabled = blMd === 34;
   drawM();
 }
 
