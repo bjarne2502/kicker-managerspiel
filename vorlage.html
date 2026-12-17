@@ -83,6 +83,7 @@ h2{font-size:26px}.thead h2{font-size:30px}.kpis{margin-left:0}.kpi .num{font-si
 .pc{padding:6px 3px}.pc .num{font-size:20px}.pc b{font-size:12px}.pc span{font-size:10px}.pc .shirt{width:28px;height:28px}
 .vs .num{font-size:40px}
 .bars .r{grid-template-columns:minmax(0,120px) minmax(0,1fr) auto}
+.hero h2{font-size:30px}.tps{gap:6px}.tp{padding:8px}.tp .num{font-size:26px}.tp b{font-size:13px}
 }
 
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
@@ -234,6 +235,23 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .pn{display:inline-flex;align-items:center;gap:7px;font-weight:600}
 .shirt{flex:none;display:block}
 .pc .shirt{margin:0 auto 2px}
+.hero{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end}
+.hero h2{font-size:40px}
+.kpi.big1{background:var(--pitch);color:#fff;border-color:var(--pitch)}
+.kpi.big1 small,.kpi.big1 .small{color:#cfe6d9}.kpi.big1 .small{display:block}.kpi.big1 .num{font-size:44px}.kpi.big1 .num.d{color:#ffb3b6}
+.ms td{vertical-align:middle}.ms td.l .small{display:block;margin-left:29px;margin-top:-2px}
+.ms tr.sum td{border-top:2px solid var(--ink)}
+.tps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.tp{display:flex;flex-direction:column;gap:2px;background:var(--soft);border-radius:10px;padding:10px 12px;color:inherit;text-decoration:none;position:relative}
+.tp:first-child{background:var(--acc)}
+.tp.me{outline:3px solid var(--b)}
+.tp .num{font-size:34px;font-weight:800}.tp b{line-height:1.2;overflow-wrap:break-word;hyphens:auto}
+.tpr{position:absolute;top:8px;right:10px;font:700 15px "Barlow Condensed",sans-serif;opacity:.6}
+.bm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.bmt,.bmg{grid-column:1/-1;text-align:center}
+.bmh{text-align:right;display:flex;justify-content:flex-end;align-items:center;gap:6px;font-weight:600}
+.bma{display:flex;align-items:center;gap:6px;font-weight:600}
+.bms{font:800 22px "Barlow Condensed",sans-serif;text-align:center;min-width:64px}
 #rcv{width:100%;max-width:420px;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
 </style>
 
@@ -361,9 +379,10 @@ nameSeg.addEventListener('click', e => { const b = e.target.closest('button'); i
 
 // Navigation
 const nav = document.getElementById('nav');
-const VIEWS = [['tabelle', 'Tabelle'], ['bericht', 'Spieltagsbericht'], ['spieler', 'Spieler'], ['rekorde', 'Rekorde'], ['elf', 'Elf des Spieltags'], ['vergleich', 'Vergleich'], ['race', 'Bar-Chart-Race']];
+const VIEWS = [['start', 'Mein Spieltag'], ['tabelle', 'Tabelle'], ['bericht', 'Spieltagsbericht'], ['spieler', 'Spieler'], ['rekorde', 'Rekorde'], ['elf', 'Elf des Spieltags'], ['vergleich', 'Vergleich'], ['race', 'Bar-Chart-Race']];
 function buildNav() {
   nav.innerHTML = `<div class="grp">Saison ${esc(S.saison)}</div>` + VIEWS.map(v => `<button role="tab" data-v="${v[0]}"><span class="t">${v[1]}</span></button>`).join('') +
+    `<div class="grp">Echte Bundesliga</div><button role="tab" data-v="bundesliga"><span class="t">Ergebnisse &amp; Tabelle</span></button>` +
     `<div class="grp">Geschichte</div><button role="tab" data-v="geschichte"><span class="t">Meister &amp; ewige Tabelle</span></button>` +
     `<div class="grp">Teams ${esc(S.saison)}</div>` + [...T].sort((a, b) => a.no - b.no).map(t =>
     `<button role="tab" data-v="team-${t.no}" title="${esc(nm(t))} · ${esc(nm2(t))}"><span class="n">${t.no}</span><span class="t">${esc(nm(t))}${isMine(t) ? ' <span class="me">★</span>' : ''}</span><span class="rk">${t.rk[L]}.</span></button>`).join('');
@@ -749,6 +768,82 @@ function viewBericht() {
   if (document.fonts) document.fonts.ready.then(() => { if (document.getElementById('rcv') === cv) draw(); });
 }
 
+/* ---------- Mein Spieltag (Startseite) ---------- */
+function viewStart() {
+  const m = L, mdRank = t => 1 + T.filter(o => o.pts[m] > t.pts[m]).length;
+  const top = [...T].sort((a, b) => b.pts[m] - a.pts[m] || a.rk[m] - b.rk[m]).slice(0, 3);
+  const pod = top.map((t, i) => `<a class="tp${isMine(t) ? ' me' : ''}" href="#team-${t.no}"><span class="tpr">${mdRank(t)}.</span><span class="num">${t.pts[m]}</span><b>${esc(nm(t))}</b><span class="small">${esc(nm2(t))}</span></a>`).join('');
+  const topCard = `<div class="card"><h3>Die besten Teams am ${m + 1}. Spieltag</h3><div class="tps">${pod}</div></div>`;
+  if (!mine) {
+    main.innerHTML = `<div class="stack" style="max-width:900px"><div class="card"><h2>Mein Spieltag</h2>
+      <p>Wähle dein Team, dann siehst du hier nach jedem Spieltag deine Punkte, deine Spieler und deinen Platz.</p>
+      <select class="sel" id="pickMine"><option value="">Team auswählen …</option>${[...T].sort((a, b) => nm(a).localeCompare(nm(b), 'de')).map(t => `<option value="${t.no}">${esc(nm(t))} (${esc(nm2(t))})</option>`).join('')}</select></div>${topCard}</div>`;
+    document.getElementById('pickMine').addEventListener('change', e => { mineSel.value = e.target.value; mineSel.dispatchEvent(new Event('change')); });
+    return;
+  }
+  const t = mine, d = m ? t.rk[m - 1] - t.rk[m] : 0;
+  const look = p => P.find(x => x.name === p.name && x.club === p.club);
+  const rows = t.players.map(p => { const q = look(p), g = q ? q.g[m] : [null, 0, p.pts[m]]; return {p, pts: p.pts[m], note: g[0], tore: g[1], on: !!(p.on[m] || p.pts[m])}; });
+  const played = rows.filter(r => r.on).sort((a, b) => b.pts - a.pts), idle = rows.filter(r => !r.on && !r.p.out);
+  const above = order.filter(o => o.cum[m] > t.cum[m]).pop(), below = order.find(o => o.cum[m] < t.cum[m]);
+  main.innerHTML = `<div class="stack" style="max-width:1100px">
+  <div class="hero"><div><span class="small">${esc(S.saison)} · ${m + 1}. Spieltag</span><h2>${esc(nm(t))}</h2><span class="e">${esc(nm2(t))}</span></div>
+    <div class="kpis">
+      <div class="kpi big1"><small>Punkte am Spieltag</small><span class="num ${t.pts[m] < 0 ? 'd' : ''}">${sg(t.pts[m])}</span><span class="small">${mdRank(t)}. von ${T.length} am Spieltag</span></div>
+      <div class="kpi"><small>Platz</small><span class="num">${t.rk[m]}.</span> ${d > 0 ? `<span class="u small">▲${d}</span>` : d < 0 ? `<span class="d small">▼${-d}</span>` : '<span class="e small">–</span>'}</div>
+      <div class="kpi"><small>Gesamt</small><span class="num">${t.cum[m]}</span></div>
+    </div></div>
+  <p class="cap" style="margin:-8px 0 0">${above ? `${above.cum[m] - t.cum[m]} Pkt. hinter ${esc(nm(above))} (${above.rk[m]}.)` : 'Tabellenführer'}${below ? ` · ${t.cum[m] - below.cum[m]} Pkt. vor ${esc(nm(below))} (${below.rk[m]}.)` : ''}</p>
+  <div class="cols">
+    <div class="card"><h3>Eingesetzt</h3><p class="cap">${played.length} Spieler mit Note oder Punkten</p>
+      <table class="ms"><thead><tr><th class="l">Spieler</th><th>Note</th><th>Tore</th><th>Punkte</th></tr></thead><tbody>
+      ${played.map(r => `<tr><td class="l">${pname(r.p)}<span class="small">${esc(r.p.club)}</span></td><td>${r.note != null ? de(r.note) : '–'}</td><td>${r.tore || ''}</td><td class="big" style="${heat(r.pts)}">${sg(r.pts)}</td></tr>`).join('') || '<tr><td class="l e" colspan="4">Keiner</td></tr>'}
+      ${t.minus[m] ? `<tr class="minus"><td class="l d">Minuspunkte</td><td></td><td></td><td class="big d">${t.minus[m]}</td></tr>` : ''}
+      <tr class="sum"><td class="l"><b>Summe</b></td><td></td><td>${sum(played.map(r => r.tore)) || ''}</td><td class="big">${sg(t.pts[m])}</td></tr>
+      </tbody></table></div>
+    <div class="stack">
+      <div class="card"><h3>Nicht eingesetzt</h3><p class="cap">${idle.length} Spieler ohne Note</p>
+        <ul class="plist">${idle.map(r => `<li><span>${pname(r.p, 18)}</span><span class="small">${esc(r.p.club)}</span></li>`).join('') || '<li class="e">Alle haben gespielt</li>'}</ul></div>
+      ${topCard}
+    </div>
+  </div></div>`;
+}
+
+/* ---------- Echte Bundesliga (OpenLigaDB) ---------- */
+const OL = {};
+const olGet = path => OL[path] ??= fetch('https://api.openligadb.de/' + path).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { delete OL[path]; throw e; });
+const clubKey = t => { const n = (t.shortName || '') + ' ' + (t.teamName || ''); return Object.keys(CLUB).find(k => n.includes(k)) || (/Gladbach/.test(n) ? 'Gladbach' : /Hamburger/.test(n) ? 'HSV' : /St\. Pauli/.test(n) ? 'Pauli' : /Union/.test(n) ? 'Union' : ''); };
+let blMd = null;
+function viewBL() {
+  const year = S.saison.slice(0, 4);
+  blMd = blMd && blMd <= 34 ? blMd : Math.min(34, N);
+  main.innerHTML = `<div class="cols">
+    <div class="card"><div class="row2"><h3>Ergebnisse</h3><select class="sel" id="blmd">${Array.from({length: 34}, (_, i) => `<option value="${i + 1}"${i + 1 === blMd ? ' selected' : ''}>${i + 1}. Spieltag</option>`).join('')}</select></div>
+      <p class="cap">1. Bundesliga ${esc(S.saison)} · Daten: OpenLigaDB</p><div id="blm"><p class="e">Lade …</p></div></div>
+    <div class="card"><h3>Tabelle</h3><p class="cap">Aktueller Stand der Saison ${esc(S.saison)} · Daten: OpenLigaDB</p><div class="scroll" id="blt"><p class="e">Lade …</p></div></div>
+  </div>`;
+  const fail = id => { const el = document.getElementById(id); if (el) el.innerHTML = '<p class="e">Die Bundesliga-Daten konnten gerade nicht geladen werden. Bitte später noch einmal versuchen.</p>'; };
+  const time = s => new Date(s).toLocaleString('de-DE', {weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
+  const drawM = () => olGet(`getmatchdata/bl1/${year}/${blMd}`).then(ms => {
+    const el = document.getElementById('blm'); if (!el) return;
+    el.innerHTML = ms.map(g => {
+      const end = (g.matchResults || []).find(r => r.resultTypeID === 2) || (g.matchResults || []).slice(-1)[0], ht = (g.matchResults || []).find(r => r.resultTypeID === 1);
+      const goals = (g.goals || []).map(x => `${x.matchMinute ?? ''}' ${esc(x.goalGetterName || '')}${x.isPenalty ? ' (E)' : ''}${x.isOwnGoal ? ' (ET)' : ''}`).join(' · ');
+      return `<div class="bm"><span class="small bmt">${time(g.matchDateTime)}</span>
+        <span class="bmh">${esc(g.team1.shortName || g.team1.teamName)} ${shirt(clubKey(g.team1), '', 18)}</span>
+        <span class="bms">${end ? `${end.pointsTeam1}:${end.pointsTeam2}` : '–:–'}${ht && g.matchIsFinished ? `<span class="small"> (${ht.pointsTeam1}:${ht.pointsTeam2})</span>` : ''}</span>
+        <span class="bma">${shirt(clubKey(g.team2), '', 18)} ${esc(g.team2.shortName || g.team2.teamName)}</span>
+        ${goals ? `<span class="small bmg">${goals}</span>` : ''}</div>`; }).join('') || '<p class="e">Keine Spiele gefunden.</p>';
+  }).catch(() => fail('blm'));
+  olGet(`getbltable/bl1/${year}`).then(tb => {
+    const el = document.getElementById('blt'); if (!el) return;
+    el.innerHTML = `<table><thead><tr><th class="l">Pl.</th><th class="l">Verein</th><th>Sp</th><th class="hm">S</th><th class="hm">U</th><th class="hm">N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>
+      ${tb.map((r, i) => `<tr><td class="l big">${i + 1}.</td><td class="l"><span class="pn">${shirt(clubKey(r), '', 18)}<span>${esc(r.shortName || r.teamName)}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table>`;
+  }).catch(() => fail('blt'));
+  document.getElementById('blmd').addEventListener('change', e => { blMd = +e.target.value; document.getElementById('blm').innerHTML = '<p class="e">Lade …</p>'; drawM(); });
+  drawM();
+}
+
 /* ---------- Geschichte ---------- */
 // Platzierungen je Saison: aus Achims Excel, wo vorhanden (Teamebene), sonst aus den Punkten der ewigen Tabelle
 let HIST;
@@ -816,12 +911,12 @@ function viewGeschichte() {
 function route() {
   cleanup.forEach(f => f()); cleanup = [];
   let h = location.hash.slice(1);
-  if (!h) h = mine ? 'team-' + mine.no : 'tabelle';
+  if (!h) h = 'start';
   if (h.startsWith('team-') && !byNo(h.slice(5))) h = 'tabelle';
   nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === h));
   main.classList.toggle('wide', h === 'geschichte');
   main.classList.toggle('team', h.startsWith('team-'));
-  const V = {tabelle: viewTabelle, spieler: viewSpieler, rekorde: viewRekorde, elf: viewElf, vergleich: viewVergleich, race: viewRace, bericht: viewBericht, geschichte: viewGeschichte};
+  const V = {tabelle: viewTabelle, spieler: viewSpieler, rekorde: viewRekorde, elf: viewElf, vergleich: viewVergleich, race: viewRace, bericht: viewBericht, geschichte: viewGeschichte, start: viewStart, bundesliga: viewBL};
   if (h.startsWith('team-')) viewTeam(+h.slice(5)); else (V[h] || viewTabelle)();
   window.scrollTo(0, 0);
 }
