@@ -434,6 +434,10 @@ const ss = {get() { try { return JSON.parse(sessionStorage.getItem('ms-stand') |
 function loadSeason(i, md) {
   const base = SEAS[i]; md = Math.min(md || base.spieltag, base.spieltag);
   ss.set({saison: base.saison, md, latest: md === base.spieltag});
+  if (base.stub) {   // Saison ohne Excel-Daten: nur echte Bundesliga, Endstand und Geschichte
+    si = i; S = base; N = md; L = N - 1; T = []; order = []; owners = {}; P = []; fmax = pmax = 1; mine = null;
+    elfMd = repMd = L; idealCache = null; vsA = vsB = wifName = null; return;
+  }
   si = i; S = md === base.spieltag ? base : cut(base, md); N = S.spieltag; L = N - 1; T = S.teams;
   if (!S.ready) {   // Gesamtpunkte und Plätze je Spieltag (Punktgleiche teilen sich den Platz)
     T.forEach(t => { let s = 0; t.cum = t.pts.map(p => s += p); t.rk = []; });
@@ -500,6 +504,11 @@ const CLUB = {
   'Nürnberg': ['#aa1124', '#1d1d1b', '#ffffff'], Paderborn: ['#00519e', '#1d1d1b', '#ffffff'], Pauli: ['#6b4a2c', '#6b4a2c', '#ffffff'],
   Schalke: ['#004d9d', '#004d9d', '#ffffff'], Stuttgart: ['#ffffff', '#ffffff', '#e32219', 'band'], Union: ['#eb1923', '#eb1923', '#ffffff'],
   Wolfsburg: ['#65b32e', '#65b32e', '#ffffff'],
+  // Vereine, die nur vor 2018 in der Bundesliga waren
+  '1860': ['#6cace4', '#6cace4', '#ffffff'], Unterhaching: ['#e30613', '#1c4fa0', '#ffffff'], Cottbus: ['#e30613', '#e30613', '#ffffff'],
+  Rostock: ['#ffffff', '#004b9c', '#e30613'], Kaiserslautern: ['#e30613', '#e30613', '#ffffff'], Aachen: ['#ffe600', '#1d1d1b', '#1d1d1b', 'stripes'],
+  Duisburg: ['#ffffff', '#003c8f', '#003c8f', 'stripes'], Karlsruhe: ['#004b9c', '#004b9c', '#ffffff'], Braunschweig: ['#fde100', '#1c63b7', '#1c63b7'],
+  Ingolstadt: ['#e30613', '#1d1d1b', '#ffffff'],
 };
 const shirt = (club, ps, size = 22) => {
   let [b, sl, tr, pat] = CLUB[club] || ['#d5dbd7', '#d5dbd7', '#9aa79f'];
@@ -516,7 +525,7 @@ const playedAt = (p, m) => p.g[m][0] != null || p.g[m][2] !== 0;
 
 // Kopf
 const mineSel = document.getElementById('mine'), seasonSel = document.getElementById('season');
-seasonSel.innerHTML = SEAS.map((x, i) => `<option value="${i}">${esc(x.saison)}${i === 0 ? ' (läuft)' : ''}</option>`).join('');
+seasonSel.innerHTML = SEAS.map((x, i) => `<option value="${i}">${esc(x.saison)}${i === 0 ? ' (läuft)' : x.stub ? ' · Endstand' : ''}</option>`).join('');
 seasonSel.addEventListener('change', () => { loadSeason(+seasonSel.value); blMd = N; chrome(); route(); });
 const mdSel = document.getElementById('mdSel');
 mdSel.addEventListener('change', () => goMd(+mdSel.value));
@@ -551,8 +560,8 @@ function chrome() {
   document.getElementById('hnext').disabled = document.getElementById('dnext').disabled = cm >= mm;
   const full = SEAS[si].spieltag, done = si > 0 && N === full;
   mdSel.innerHTML = Array.from({length: mm}, (_, k) => mm - k).map(m => `<option value="${m}"${m === cm ? ' selected' : ''}>${m}. Spieltag${si > 0 && m === full && !isBL() ? ' (Endstand)' : ''}</option>`).join('');
-  const gap = order[0].cum[L] - order[1].cum[L];
-  document.getElementById('lead').textContent = !done
+  const gap = order.length > 1 ? order[0].cum[L] - order[1].cum[L] : 0;
+  document.getElementById('lead').textContent = !order.length ? '' : !done
     ? (gap > 0 ? `${nm(order[0])} führt mit ${gap} Pkt. Vorsprung` : `${nm(order[0])} und ${nm(order[1])} punktgleich vorn`)
     : `Meister: ${names(order.filter(t => t.rk[L] === 1))}`;
   buildMine(); buildNav();
@@ -565,7 +574,7 @@ function buildNav() {
   nav.innerHTML = `<div class="grp">Saison ${esc(S.saison)}</div>` + VIEWS.map(v => `<button role="tab" data-v="${v[0]}"><span class="t">${v[1]}</span></button>`).join('') +
     `<div class="grp">Echte Bundesliga</div><button role="tab" data-v="bundesliga"><span class="t">Ergebnisse &amp; Tabelle</span></button>` +
     `<div class="grp">Geschichte</div><button role="tab" data-v="geschichte"><span class="t">Meister &amp; ewige Tabelle</span></button><button role="tab" data-v="profil"><span class="t">Manager-Profile</span></button>` +
-    `<div class="grp">Teams nach Tabelle</div>` + order.map(t =>
+    (order.length ? `<div class="grp">Teams nach Tabelle</div>` : '') + order.map(t =>
     `<button role="tab" data-v="team-${t.no}" title="${esc(nm(t))} · ${esc(nm2(t))}"><span class="n">${t.rk[L]}.</span><span class="t">${esc(nm(t))}${isMine(t) ? ' <span class="me">★</span>' : ''}</span><span class="rk">${t.cum[L]}</span></button>`).join('');
 }
 nav.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
@@ -1193,7 +1202,7 @@ function matchDetail(g, m) {
     <h4>Spieler im Managerspiel</h4><p class="small">Punkte am ${m + 1}. Spieltag und in wie vielen Teams der Spieler steht</p><div class="bmp">${ours}</div>`;
 }
 // Kurze Vereinsnamen wie in der Kicker-App
-const SHORT = {Gladbach: 'M’gladbach', Pauli: 'St. Pauli', Holstein: 'Kiel', Werder: 'Bremen'};
+const SHORT = {Gladbach: 'M’gladbach', Pauli: 'St. Pauli', Holstein: 'Kiel', Werder: 'Bremen', '1860': '1860 München', Rostock: 'Rostock'};
 const blName = t => { const k = clubKey(t); return k ? (SHORT[k] || k) : (t.shortName || t.teamName); };
 // Bedeutung der Tabellenplätze
 const ZONES = [['z-cl', 'Champions League'], ['z-el', 'Europa League'], ['z-ecl', 'Conference League'], ['z-rel', 'Relegation'], ['z-ab', 'Abstieg']];
@@ -1378,7 +1387,7 @@ function hist() {
   if (HIST) return HIST;
   const E = D.ewige, short = x => x.slice(2, 4) + '/' + x.slice(5, 7);
   const seasons = E.cols.map((c, j) => {
-    const full = SEAS.find((x, i) => i > 0 && short(x.saison) === c);
+    const full = SEAS.find((x, i) => i > 0 && !x.stub && short(x.saison) === c);
     let places = {}, champ;
     if (full) {
       const tm = [...full.teams].map(t => ({t, p: sum(t.pts)})).sort((a, b) => b.p - a.p);
@@ -1508,7 +1517,7 @@ function viewProfil(name) {
       ${fact('Spieltagssiege', P.mdWins ? `${P.mdWins}×` : '')}
       ${fact('Gewonnenes Preisgeld', P.p?.geld ? euro(Math.round(P.p.geld * 100) / 100) : '')}
       ${fact('Winterwechsel', P.wx ? `${P.wx}` : '')}
-    </ul>${P.detailSeasons ? `<p class="small e" style="margin-top:8px">Spieltage, Spieler und Wechsel: Saisons seit ${esc(SEAS[SEAS.length - 1].saison)}.</p>` : ''}</div>
+    </ul>${P.detailSeasons ? `<p class="small e" style="margin-top:8px">Spieltage, Spieler und Wechsel: Saisons seit ${esc([...SEAS].reverse().find(x => !x.stub).saison)}.</p>` : ''}</div>
     <div class="card"><h3>Vorlieben</h3><ul class="facts">
       ${fact('Lieblingsspieler', P.fav && P.fav.s.length > 1 ? `${esc(P.fav.name)} (${esc(P.fav.club)}) · ${P.fav.s.length} Saisons` : '')}
       ${fact('Lieblingsverein', P.club ? `${esc(P.club[0])} · ${P.club[1]} Spieler` : '')}
@@ -1542,6 +1551,24 @@ function viewProfil(name) {
   }
 }
 
+/* ---------- Saisons ohne Excel-Daten ---------- */
+function stubCol() { const c = S.saison.slice(2, 4) + '/' + S.saison.slice(5, 7); return D.ewige.cols.indexOf(c); }
+function viewStubTabelle() {
+  const j = stubCol(), me = myPerson();
+  const rows = D.ewige.people.filter(p => p.pts[j] != null).map(p => ({n: p.name, v: p.pts[j]})).sort((a, b) => b.v - a.v);
+  rows.forEach(r => r.r = 1 + rows.filter(o => o.v > r.v).length);
+  main.innerHTML = `<div class="stack" style="max-width:760px"><div><h2>Endstand ${esc(S.saison)}</h2>
+    <p class="cap">${rows.length} Manager. Für diese Saison gibt es bisher nur die Endpunkte aus der ewigen Tabelle. Spieltage, Teams und Spieler folgen, sobald Achims Excel-Dateien da sind.</p></div>
+    <div class="card"><div class="scroll"><table><thead><tr><th class="l">Pl.</th><th class="l">Manager</th><th>Punkte</th></tr></thead><tbody>
+    ${rows.map(r => `<tr${r.n === me ? ' class="mine"' : ''}${r.r === 1 ? ' style="background:#fff6d6"' : ''}><td class="l big">${r.r}.</td><td class="l">${profLink(r.n)}${r.r === 1 ? ' <span class="small" style="color:var(--mineInk)">Meister</span>' : ''}</td><td class="big">${r.v}</td></tr>`).join('')}
+    </tbody></table></div></div></div>`;
+}
+function viewStub() {
+  main.innerHTML = `<div class="card" style="max-width:760px"><h2>${esc(S.saison)}</h2>
+    <p>Für diese Saison liegen noch keine Spieltagsdaten vor. Sobald Achims Excel-Dateien da sind, gibt es hier alles wie in den anderen Saisons.</p>
+    <p>Schon jetzt verfügbar: <a class="plink" href="#tabelle">Endstand</a> · <a class="plink" href="#bundesliga">Echte Bundesliga ${esc(S.saison)}</a> · <a class="plink" href="#geschichte">Meister &amp; ewige Tabelle</a></p></div>`;
+}
+
 let wasBL = false;
 function route() {
   cleanup.forEach(f => f()); cleanup = [];
@@ -1554,6 +1581,7 @@ function route() {
   main.classList.toggle('team', h.startsWith('team-'));
   const V = {tabelle: viewTabelle, spieler: viewSpieler, rekorde: viewRekorde, elf: viewElf, vergleich: viewVergleich, race: viewRace, gewinne: viewGewinne, bericht: viewBericht, geschichte: viewGeschichte, start: viewStart, bundesliga: viewBL, statistik: viewStatistik, vergleich: () => viewVergleich('vs')};
   if (STATS.some(x => x[0] === h)) { statTab = h; h = 'statistik'; nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === h)); }
+  if (SEAS[si].stub && !['bundesliga', 'geschichte'].includes(h) && !h.startsWith('profil')) { h === 'tabelle' ? viewStubTabelle() : viewStub(); window.scrollTo(0, 0); return; }
   if (h.startsWith('profil')) viewProfil(decodeURIComponent(h.slice(7))); else if (h.startsWith('team-')) viewTeam(+h.slice(5)); else (V[h] || viewTabelle)();
   window.scrollTo(0, 0);
 }

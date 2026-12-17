@@ -39,6 +39,14 @@ if __name__ == "__main__":
         for t in season["teams"]:
             t["manager"] = NAMEN.get(t["manager"], t["manager"])
 
+    # Saisons ohne Excel-Daten (nur Endpunkte in der ewigen Tabelle): als Platzhalter, damit man sie auswählen kann
+    have = {s["saison"] for s in [current] + archive["seasons"]}
+    for c in reversed(archive["ewige"]["cols"]):   # Spalten wie "00/01"
+        y = 2000 + int(c[:2]) if int(c[:2]) < 90 else 1900 + int(c[:2])
+        saison = f"{y}/{str(y + 1)[2:]}"
+        if saison not in have:
+            archive["seasons"].append({"saison": saison, "stub": True, "spieltag": 34, "budget": None, "teams": [], "players": []})
+
     # Winterwechsel aus Achims Bemerkungen den Spielerzeilen zuordnen
     from wechsel import annotate_season
     for season in [current] + archive["seasons"]:
