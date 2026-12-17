@@ -653,9 +653,9 @@ function viewTeam(no) {
   <tr class="sum"><td class="stk" style="left:0"></td><td class="l stk" style="left:${W1}px">Summe</td><td></td><td class="small">${de(sum(t.players.map(p => p.price)))}</td>${md.map(m => `<td class="c">${t.pts[m]}</td>`).join('')}<td class="big">${t.cum[L]}</td></tr>
   <tr><td class="stk" style="left:0"></td><td class="l stk small" style="left:${W1}px">Platz</td><td></td><td></td>${md.map(m => `<td class="c small">${t.rk[m]}.</td>`).join('')}<td></td></tr>
   </tbody></table></div></div>
+  ${t.notes.length ? `<div class="card" style="margin-top:20px"><h3>Bemerkungen</h3><ul class="notes">${t.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
   <div class="card" style="margin-top:20px" id="vc"><div class="row2"><h3>Verlauf</h3>${SEG}</div>
-    <svg id="ch" data-h="300" style="width:100%;display:block;margin-top:10px"></svg></div>
-  ${t.notes.length ? `<div class="card" style="margin-top:20px"><h3>Bemerkungen</h3><ul class="notes">${t.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}`;
+    <svg id="ch" data-h="300" style="width:100%;display:block;margin-top:10px"></svg></div>`;
   const svg = document.getElementById('ch');
   const getView = segView(document.getElementById('vc'), () => draw());
   const draw = () => chart(svg, t, getView());
