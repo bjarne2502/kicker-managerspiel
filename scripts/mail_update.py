@@ -6,6 +6,7 @@ GitHub-Secrets, nie aus dem Repository:
   MAIL_USER      Login (E-Mail-Adresse) des Postfachs
   MAIL_PASSWORD  Passwort bzw. App-Passwort des Postfachs
   MAIL_FROM      Absenderadresse von Achim (optional)
+  MAIL_FOLDER    Ordner im Postfach (optional, Standard: Posteingang)
 Die Excel wird nur in einen temporären Ordner außerhalb des Repositorys gespeichert und nie committet.
 Ungetestet, bitte gegenprüfen."""
 import os, sys, json, imaplib, email, tempfile, subprocess, datetime, pathlib, warnings
@@ -32,7 +33,13 @@ if not (host and user and pw):   # Secrets noch nicht eingerichtet: still beende
 since = (datetime.date.today() - datetime.timedelta(days=21)).strftime("%d-%b-%Y")
 imap = imaplib.IMAP4_SSL(host, 993)
 imap.login(user, pw)
-imap.select("INBOX", readonly=True)          # nur lesen, nichts markieren oder löschen
+folder = os.environ.get("MAIL_FOLDER", "").strip() or "INBOX"   # optional: nur diesen Ordner lesen (z. B. per Filterregel befüllt)
+typ, _ = imap.select(f'"{folder}"', readonly=True)   # nur lesen, nichts markieren oder löschen
+if typ != "OK":
+    print(f"Ordner „{folder}“ nicht gefunden. Vorhandene Ordner:")
+    for line in imap.list()[1]:
+        print("  ", line.decode(errors="replace"))
+    sys.exit(1)
 # MAIL_FROM ist optional: ohne Absender werden alle Mails der letzten 3 Wochen geprüft (nur Excel mit Spieltagsdaten zählt)
 _, data = imap.search(None, "FROM", f'"{sender}"', "SINCE", since) if sender else imap.search(None, "SINCE", since)
 ids = data[0].split()[::-1]                   # neueste zuerst

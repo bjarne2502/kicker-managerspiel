@@ -32,6 +32,7 @@ jobs:
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_FOLDER: ${{ secrets.MAIL_FOLDER }}
       - name: Änderung hochladen
         if: steps.mail.outputs.updated == 'true'
         run: |
