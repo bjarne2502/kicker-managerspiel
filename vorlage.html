@@ -253,10 +253,13 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .tpr{position:absolute;top:8px;right:10px;font:700 15px "Barlow Condensed",sans-serif;opacity:.6}
 .bm{padding:10px 0;border-bottom:1px solid var(--line)}
 .bmt{display:block;margin-bottom:4px}
-.bmr{display:flex;align-items:center;gap:10px;padding:2px 0}
-.bmr .tn{flex:1;min-width:0}
-.bmr b{font:700 22px "Barlow Condensed",sans-serif;min-width:24px;text-align:right}
-.bmr.win .tn{font-weight:700}
+.bmp1{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);align-items:center;gap:8px;padding:4px 0}
+.bmp1 .tn{font:600 18px "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bmp1 .tn.h{text-align:right}
+.bmp1 .tn.win{font-weight:800}
+.sc{background:var(--ink);color:#fff;border-radius:6px;padding:3px 10px;font:700 20px "Barlow Condensed",sans-serif;min-width:58px;text-align:center}
+.sc.open{background:var(--soft);color:var(--ink)}
+.bmt,.bmg{text-align:center}
 .bmg{display:block;margin-top:4px;line-height:1.4}
 .bm{cursor:pointer;border-radius:10px;transition:background .15s}.bm:hover{background:#fafcfa}
 .bmx{display:block;width:max-content;margin:6px 0 0 auto;padding:4px 12px;border:1px solid var(--pitch);border-radius:999px;color:var(--pitch);font-weight:600}
@@ -853,6 +856,9 @@ function matchDetail(g, m) {
   return `<div class="bmdh">Spieldetails · ${esc(g.team1.teamName)} – ${esc(g.team2.teamName)}</div>${info ? `<p class="small">📍 ${esc(info)}</p>` : ''}${goals ? `<h4>Torfolge</h4><ol class="gl">${goals}</ol>` : ''}
     <h4>Spieler im Managerspiel</h4><p class="small">Punkte am ${m + 1}. Spieltag · „Teams“ = wie viele Manager ihn haben</p><div class="bmp">${ours}</div>`;
 }
+// Kurze Vereinsnamen wie in der Kicker-App
+const SHORT = {Gladbach: 'M’gladbach', Pauli: 'St. Pauli', Holstein: 'Kiel', Werder: 'Bremen'};
+const blName = t => { const k = clubKey(t); return k ? (SHORT[k] || k) : (t.shortName || t.teamName); };
 let blMd = null;
 function viewBL() {
   const year = S.saison.slice(0, 4);
@@ -871,15 +877,15 @@ function viewBL() {
       const end = (g.matchResults || []).find(r => r.resultTypeID === 2) || (g.matchResults || []).slice(-1)[0], ht = (g.matchResults || []).find(r => r.resultTypeID === 1);
       const goals = (g.goals || []).map(x => `${x.matchMinute ?? ''}' ${esc(x.goalGetterName || '')}${x.isPenalty ? ' (E)' : ''}${x.isOwnGoal ? ' (ET)' : ''}`).join(' · ');
       const g1 = end ? end.pointsTeam1 : null, g2 = end ? end.pointsTeam2 : null, w = (x, y) => g.matchIsFinished && x > y ? ' win' : '';
-      const row = (tm, x, y) => `<div class="bmr${w(x, y)}">${crest(tm, 22)}<span class="tn">${esc(tm.teamName || tm.shortName)}</span><b>${x ?? '–'}</b></div>`;
+      const kick = new Date(g.matchDateTime).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
       return `<div class="bm" data-id="${g.matchID}" role="button" tabindex="0" aria-expanded="false"><span class="small bmt">${time(g.matchDateTime)}${ht && g.matchIsFinished ? ` · Halbzeit ${ht.pointsTeam1}:${ht.pointsTeam2}` : ''}</span>
-        ${row(g.team1, g1, g2)}${row(g.team2, g2, g1)}
+        <div class="bmp1"><span class="tn h${w(g1, g2)}">${esc(blName(g.team1))}</span>${crest(g.team1, 24)}<span class="sc${end ? '' : ' open'}">${end ? `${g1}:${g2}` : kick}</span>${crest(g.team2, 24)}<span class="tn${w(g2, g1)}">${esc(blName(g.team2))}</span></div>
         ${goals ? `<span class="small bmg">${goals}</span>` : ''}<span class="bmx small">▾ Details</span><div class="bmd" hidden></div></div>`; }).join('') || '<p class="e">Keine Spiele gefunden.</p>';
   }).catch(() => fail('blm'));
   olGet(`getbltable/bl1/${year}`).then(tb => {
     const el = document.getElementById('blt'); if (!el) return;
     el.innerHTML = `<table><thead><tr><th class="l">Pl.</th><th class="l">Verein</th><th>Sp</th><th class="hm">S</th><th class="hm">U</th><th class="hm">N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>
-      ${tb.map((r, i) => `<tr><td class="l big">${i + 1}.</td><td class="l"><span class="pn">${crest(r, 22)}<span>${esc(r.teamName || r.shortName)}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table>`;
+      ${tb.map((r, i) => `<tr><td class="l big">${i + 1}.</td><td class="l"><span class="pn">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table>`;
   }).catch(() => fail('blt'));
   const blm = document.getElementById('blm');
   const toggle = box => { const det = box.querySelector('.bmd'), open = det.hidden;
