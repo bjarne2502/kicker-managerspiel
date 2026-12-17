@@ -1065,7 +1065,7 @@ function openClub(key) {
     <div id="clubBL"><p class="e">Lade Spielplan …</p></div>
     <h4>Im Managerspiel</h4>
     <ul class="plist">${pl.map(p => `<li>${pname(p, 20, `in ${p.own.length} Team${p.own.length === 1 ? '' : 's'} · ${de(p.price)} Mio`)}<b>${sg(p.pts)}</b></li>`).join('') || '<li class="e">Kein Spieler dieses Vereins gekauft</li>'}</ul>
-    ${cnt.length ? `<p class="small" style="margin-top:8px">Am meisten Spieler von ${esc(name)}: ${cnt.filter(x => x.n === cnt[0].n).map(x => esc(nm(x.t))).join(', ')} (${cnt[0].n})</p>` : ''}`);
+    <p class="small" style="margin-top:8px">${cnt.length} von ${T.length} Managern haben einen Spieler von ${esc(name)}.</p>`);
   const year = S.saison.slice(0, 4);
   olGet(`getmatchdata/bl1/${year}`).then(ms => {
     const box = document.getElementById('clubBL'); if (!box) return;
