@@ -249,8 +249,9 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .tpr{position:absolute;top:8px;right:10px;font:700 15px "Barlow Condensed",sans-serif;opacity:.6}
 .bm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .bmt,.bmg{grid-column:1/-1;text-align:center}
-.bmh{text-align:right;display:flex;justify-content:flex-end;align-items:center;gap:6px;font-weight:600}
-.bma{display:flex;align-items:center;gap:6px;font-weight:600}
+.bmh{text-align:right;display:flex;justify-content:flex-end;align-items:center;gap:6px;font-weight:600;line-height:1.25}
+.bma{display:flex;align-items:center;gap:6px;font-weight:600;line-height:1.25}
+#blt td .pn span{white-space:normal}
 .bms{font:800 22px "Barlow Condensed",sans-serif;text-align:center;min-width:64px}
 #rcv{width:100%;max-width:420px;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
 </style>
@@ -830,15 +831,15 @@ function viewBL() {
       const end = (g.matchResults || []).find(r => r.resultTypeID === 2) || (g.matchResults || []).slice(-1)[0], ht = (g.matchResults || []).find(r => r.resultTypeID === 1);
       const goals = (g.goals || []).map(x => `${x.matchMinute ?? ''}' ${esc(x.goalGetterName || '')}${x.isPenalty ? ' (E)' : ''}${x.isOwnGoal ? ' (ET)' : ''}`).join(' · ');
       return `<div class="bm"><span class="small bmt">${time(g.matchDateTime)}</span>
-        <span class="bmh">${esc(g.team1.shortName || g.team1.teamName)} ${shirt(clubKey(g.team1), '', 18)}</span>
+        <span class="bmh">${esc(g.team1.teamName || g.team1.shortName)} ${shirt(clubKey(g.team1), '', 18)}</span>
         <span class="bms">${end ? `${end.pointsTeam1}:${end.pointsTeam2}` : '–:–'}${ht && g.matchIsFinished ? `<span class="small"> (${ht.pointsTeam1}:${ht.pointsTeam2})</span>` : ''}</span>
-        <span class="bma">${shirt(clubKey(g.team2), '', 18)} ${esc(g.team2.shortName || g.team2.teamName)}</span>
+        <span class="bma">${shirt(clubKey(g.team2), '', 18)} ${esc(g.team2.teamName || g.team2.shortName)}</span>
         ${goals ? `<span class="small bmg">${goals}</span>` : ''}</div>`; }).join('') || '<p class="e">Keine Spiele gefunden.</p>';
   }).catch(() => fail('blm'));
   olGet(`getbltable/bl1/${year}`).then(tb => {
     const el = document.getElementById('blt'); if (!el) return;
     el.innerHTML = `<table><thead><tr><th class="l">Pl.</th><th class="l">Verein</th><th>Sp</th><th class="hm">S</th><th class="hm">U</th><th class="hm">N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>
-      ${tb.map((r, i) => `<tr><td class="l big">${i + 1}.</td><td class="l"><span class="pn">${shirt(clubKey(r), '', 18)}<span>${esc(r.shortName || r.teamName)}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table>`;
+      ${tb.map((r, i) => `<tr><td class="l big">${i + 1}.</td><td class="l"><span class="pn">${shirt(clubKey(r), '', 18)}<span>${esc(r.teamName || r.shortName)}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table>`;
   }).catch(() => fail('blt'));
   document.getElementById('blmd').addEventListener('change', e => { blMd = +e.target.value; document.getElementById('blm').innerHTML = '<p class="e">Lade …</p>'; drawM(); });
   drawM();
