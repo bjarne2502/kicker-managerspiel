@@ -61,7 +61,14 @@ h3{font-size:21px;font-weight:700}
 header{position:sticky;top:0;z-index:50;padding:8px 12px;gap:12px;flex-wrap:nowrap}
 header h1{font-size:23px}
 .mbtn{display:block;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:22px;width:42px;height:42px;border-radius:8px;cursor:pointer}
-.hsum{display:block;margin-left:auto;font:700 17px "Barlow Condensed",sans-serif;white-space:nowrap}
+.hsum{display:flex;align-items:center;gap:2px;margin-left:auto}
+.hsum select{appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:8px;color:#fff;font:700 17px "Barlow Condensed",sans-serif;padding:6px 8px;text-align:center;min-height:40px}
+.hsum option{color:#14201a}
+.hx{border:0;background:none;color:#fff;font-size:28px;line-height:1;width:34px;height:42px;cursor:pointer;padding:0}
+.hx:disabled{opacity:.3}
+header h1{white-space:nowrap;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hsum{flex:none}
+@media(max-width:480px){header h1{display:none}.hsum{margin:0 auto}.hsum select{font-size:18px;padding:6px 12px}}
 #side{position:fixed;top:0;left:0;bottom:0;width:min(320px,86vw);max-height:none;z-index:60;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.3);border-right:0}
 body.menu #side{transform:none}
 body.menu .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55}
@@ -109,7 +116,7 @@ svg text{font-family:Inter,sans-serif}
 <header>
   <button id="menuBtn" class="mbtn" aria-label="Menü öffnen" aria-expanded="false">☰</button>
   <h1 id="title">Managerspiel</h1>
-  <span id="hsum" class="hsum"></span>
+  <span class="hsum"><button class="hx" id="hprev" aria-label="Vorheriger Spieltag">‹</button><select id="hmd" aria-label="Spieltag"></select><button class="hx" id="hnext" aria-label="Nächster Spieltag">›</button></span>
   <div id="hctl" class="hctl">
     <select id="season" class="hsel" aria-label="Saison"></select>
     <span class="st">nach dem</span>
@@ -420,6 +427,11 @@ seasonSel.innerHTML = SEAS.map((x, i) => `<option value="${i}">${esc(x.saison)}$
 seasonSel.addEventListener('change', () => { loadSeason(+seasonSel.value); chrome(); route(); });
 const mdSel = document.getElementById('mdSel');
 mdSel.addEventListener('change', () => { loadSeason(si, +mdSel.value); chrome(); route(); });
+// Handy: Spieltag direkt in der Kopfzeile wechseln
+const goMd = md => { loadSeason(si, md); chrome(); route(); };
+document.getElementById('hmd').addEventListener('change', e => goMd(+e.target.value));
+document.getElementById('hprev').addEventListener('click', () => goMd(N - 1));
+document.getElementById('hnext').addEventListener('click', () => goMd(N + 1));
 function buildMine() {
   mineSel.innerHTML = '<option value="">– keins –</option>' + [...T].sort((a, b) => nm(a).localeCompare(nm(b), 'de')).map(t => `<option value="${t.no}">${esc(nm(t))}</option>`).join('');
   mineSel.value = mine ? mine.no : '';
@@ -427,7 +439,9 @@ function buildMine() {
 mineSel.addEventListener('change', () => { const t = byNo(mineSel.value); ls.set('ms-person', t ? persons(t.manager)[0] : ''); mine = t || null; buildNav(); route(); });
 function chrome() {
   seasonSel.value = si;
-  document.getElementById('hsum').textContent = `${S.saison} · ${N}. Sp.`;
+  const hmd = document.getElementById('hmd'), short = S.saison.slice(2, 4) + '/' + S.saison.slice(5, 7);
+  hmd.innerHTML = Array.from({length: SEAS[si].spieltag}, (_, k) => SEAS[si].spieltag - k).map(m => `<option value="${m}"${m === N ? ' selected' : ''}>${short} · ${m}. Sp.</option>`).join('');
+  document.getElementById('hprev').disabled = N <= 1; document.getElementById('hnext').disabled = N >= SEAS[si].spieltag;
   const full = SEAS[si].spieltag, done = si > 0 && N === full;
   mdSel.innerHTML = Array.from({length: full}, (_, k) => full - k).map(m => `<option value="${m}"${m === N ? ' selected' : ''}>${m}. Spieltag${si > 0 && m === full ? ' (Endstand)' : ''}</option>`).join('');
   const gap = order[0].cum[L] - order[1].cum[L];
