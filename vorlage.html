@@ -273,6 +273,7 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 #tab tr.geld td.zc{box-shadow:inset 3px 0 0 #d8bf6a}
 #tab tr.geld:has(+ tr:not(.geld)) td{border-bottom:2px solid #c9d3cc}
 .gw{color:#8a6d12;font-weight:600;white-space:nowrap}
+td.mst{white-space:normal}td.mst b{font-weight:500}td.mst div+div{margin-top:4px}
 .halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .mdnav{display:inline-flex;align-items:center;gap:6px}
 .arr{border:1px solid var(--line);background:var(--card);color:var(--pitch);font-size:20px;font-weight:700;width:40px;height:38px;border-radius:8px;cursor:pointer;line-height:1}
@@ -1015,7 +1016,7 @@ function viewGeschichte() {
     <div class="card"><h3>Meisterliste</h3><p class="cap">Alle Meister seit ${esc(E.cols[0])}, ab ${esc(H.seasons.find(x => x.full)?.c || '')} mit Teamnamen</p>
       <div class="scroll"><table><thead><tr><th class="l">Saison</th><th class="l">Meister</th><th>Punkte</th></tr></thead><tbody>
       <tr><td class="l"><b>${esc(cur.saison)}</b></td><td class="l e">läuft · vorn: ${esc(curOrd[0].manager)}</td><td class="e">${sum(curOrd[0].pts)}</td></tr>
-      ${[...H.seasons].reverse().map(x => `<tr${x.champ.some(c => persons(c.who).includes(me)) ? ' class="mine"' : ''}><td class="l"><b>${esc(x.c)}</b></td><td class="l">${x.champ.map(c => `${esc(c.who)}${c.team ? ` <span class="small">${esc(c.team)}</span>` : ''}`).join(', ')}</td><td class="big">${x.champ[0]?.pts ?? ''}</td></tr>`).join('')}
+      ${[...H.seasons].reverse().map(x => `<tr${x.champ.some(c => persons(c.who).includes(me)) ? ' class="mine"' : ''}><td class="l"><b>${esc(x.c)}</b></td><td class="l tm mst">${x.champ.map(c => `<div><b>${esc(c.who)}</b>${c.team ? `<span>${esc(c.team)}</span>` : ''}</div>`).join('')}</td><td class="big">${x.champ[0]?.pts ?? ''}</td></tr>`).join('')}
       </tbody></table></div></div>
     <div class="card"><h3>Die meisten Titel</h3><p class="cap">Meistertitel und Podestplätze (Platz 1 bis 3)</p><div class="bars" style="--c3:110px">
       ${H.people.filter(p => p.titel).sort((a, b) => b.titel - a.titel || b.podest - a.podest).map(p => `<div class="r${p.name === me ? ' mine' : ''}"><span class="t">${esc(p.name)}</span><span style="display:flex;gap:3px">${'<i style="width:22px;background:var(--acc);border-radius:4px"></i>'.repeat(p.titel)}</span><b>${p.titel}× <span class="small">${p.podest} Podest</span></b></div>`).join('')}
