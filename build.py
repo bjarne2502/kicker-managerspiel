@@ -16,28 +16,29 @@ SAISON = "2026/27"
 # Familienwertung: Familie = Nachname des Managers (Spitznamen über ALIAS in season.py). Ausnahmen hier eintragen.
 FAMILIE = {}
 
-here = pathlib.Path(__file__).parent
-cur_path = here / "daten" / "aktuell.json"
-if len(sys.argv) > 1:
-    from season import read_season
-    cur_path.parent.mkdir(exist_ok=True)
-    cur_path.write_text(json.dumps(read_season(sys.argv[1], SAISON), ensure_ascii=False), encoding="utf-8")
-current = json.loads(cur_path.read_text(encoding="utf-8"))
+if __name__ == "__main__":
+    here = pathlib.Path(__file__).parent
+    cur_path = here / "daten" / "aktuell.json"
+    if len(sys.argv) > 1:
+        from season import read_season
+        cur_path.parent.mkdir(exist_ok=True)
+        cur_path.write_text(json.dumps(read_season(sys.argv[1], SAISON), ensure_ascii=False), encoding="utf-8")
+    current = json.loads(cur_path.read_text(encoding="utf-8"))
 
-arch = here / "daten" / "archiv.json"
-archive = json.loads(arch.read_text(encoding="utf-8")) if arch.exists() else {"seasons": [], "ewige": {"cols": [], "people": []}}
+    arch = here / "daten" / "archiv.json"
+    archive = json.loads(arch.read_text(encoding="utf-8")) if arch.exists() else {"seasons": [], "ewige": {"cols": [], "people": []}}
 
-# Eigene Wappen im Ordner wappen/: Dateiname ohne Endung = Vereinsschlüssel (siehe README)
-wappen = {f.stem: f.name for f in sorted((here / "wappen").glob("*")) if f.suffix.lower() in (".svg", ".png", ".webp", ".jpg", ".jpeg")}
+    # Eigene Wappen im Ordner wappen/: Dateiname ohne Endung = Vereinsschlüssel (siehe README)
+    wappen = {f.stem: f.name for f in sorted((here / "wappen").glob("*")) if f.suffix.lower() in (".svg", ".png", ".webp", ".jpg", ".jpeg")}
 
-# Angezeigter Managername: Spitznamen durch den echten Namen ersetzen
-NAMEN = {"Hans Albers": "Dirk Probst", "Jackson Irvine": "Dirk Probst"}
-for season in [current] + archive["seasons"]:
-    for t in season["teams"]:
-        t["manager"] = NAMEN.get(t["manager"], t["manager"])
+    # Angezeigter Managername: Spitznamen durch den echten Namen ersetzen
+    NAMEN = {"Hans Albers": "Dirk Probst", "Jackson Irvine": "Dirk Probst"}
+    for season in [current] + archive["seasons"]:
+        for t in season["teams"]:
+            t["manager"] = NAMEN.get(t["manager"], t["manager"])
 
-data = {"seasons": [current] + archive["seasons"], "ewige": archive["ewige"], "alias": {k: v for k, v in ALIAS.items() if k not in NAMEN}, "familie": FAMILIE, "wappen": wappen,
-        "gewinne": json.loads((here / "daten" / "gewinne.json").read_text(encoding="utf-8")) if (here / "daten" / "gewinne.json").exists() else {}}
-tpl = (here / "vorlage.html").read_text(encoding="utf-8")
-(here / "index.html").write_text(tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False)), encoding="utf-8")
-print(f"{current['saison']}: {current['spieltag']}. Spieltag, {len(current['teams'])} Teams · Archiv: {len(archive['seasons'])} Saisons -> index.html")
+    data = {"seasons": [current] + archive["seasons"], "ewige": archive["ewige"], "alias": {k: v for k, v in ALIAS.items() if k not in NAMEN}, "familie": FAMILIE, "wappen": wappen,
+            "gewinne": json.loads((here / "daten" / "gewinne.json").read_text(encoding="utf-8")) if (here / "daten" / "gewinne.json").exists() else {}}
+    tpl = (here / "vorlage.html").read_text(encoding="utf-8")
+    (here / "index.html").write_text(tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False)), encoding="utf-8")
+    print(f"{current['saison']}: {current['spieltag']}. Spieltag, {len(current['teams'])} Teams · Archiv: {len(archive['seasons'])} Saisons -> index.html")

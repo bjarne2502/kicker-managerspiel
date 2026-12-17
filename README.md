@@ -3,7 +3,17 @@
 Auswertungsseite für unser privates Kicker-Managerspiel (Spielleitung: Achim Boss).
 Die Seite ist `index.html` und läuft über GitHub Pages.
 
-## Nach jedem Spieltag
+## Automatisch aus der E-Mail (empfohlen)
+
+`.github/workflows/aktualisieren.yml` schaut montags und dienstags stündlich, sonst einmal täglich, ins Postfach.
+Kommt eine Mail von Achim mit einer neueren Spieltags-Excel, baut sie die Seite neu und lädt nur
+`daten/aktuell.json` und `index.html` hoch. Die Excel selbst landet nie im Repository.
+
+Einmalig unter Settings → Secrets and variables → Actions → „New repository secret“ anlegen:
+`MAIL_HOST` (z. B. imap.gmx.net), `MAIL_USER`, `MAIL_PASSWORD` (App-Passwort), `MAIL_FROM` (Achims Adresse).
+Testen: Actions → „Seite aus E-Mail aktualisieren“ → „Run workflow“.
+
+## Von Hand nach einem Spieltag
 
 Achims neue Excel-Datei lokal in diesen Ordner legen (sie wird durch `.gitignore` nicht hochgeladen) und ausführen:
 
