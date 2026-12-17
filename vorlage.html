@@ -1226,7 +1226,7 @@ function matchDetail(g, m) {
     <h4>Spieler im Managerspiel</h4><p class="small">Punkte am ${m + 1}. Spieltag und in wie vielen Teams der Spieler steht</p>${SEAS[si].stub ? '<p class="e">Für diese Saison gibt es noch keine Managerspiel-Daten.</p>' : `<div class="bmp">${ours}</div>`}`;
 }
 // Kurze Vereinsnamen wie in der Kicker-App
-const SHORT = {Gladbach: 'M’gladbach', Pauli: 'St. Pauli', Holstein: 'Kiel', Werder: 'Bremen', '1860': '1860 München', Rostock: 'Rostock'};
+const SHORT = {Gladbach: 'M’gladbach', Pauli: 'St. Pauli', Holstein: 'Kiel', Werder: 'Bremen', '1860': 'TSV 1860', Rostock: 'Rostock', Kaiserslautern: 'K’lautern', Unterhaching: 'Haching'};
 const blName = t => { const k = clubKey(t); return k ? (SHORT[k] || k) : (t.shortName || t.teamName); };
 // Bedeutung der Tabellenplätze
 const ZONES = [['z-cl', 'Champions League'], ['z-el', 'Europa League'], ['z-ecl', 'Conference League'], ['z-rel', 'Relegation'], ['z-ab', 'Abstieg']];
