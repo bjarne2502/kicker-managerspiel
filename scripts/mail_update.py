@@ -54,12 +54,15 @@ best = None
 for mid in ids:
     _, msg_data = imap.fetch(mid, "(RFC822)")
     msg = email.message_from_bytes(msg_data[0][1])
+    names = [str(make_header(decode_header(p.get_filename()))) for p in msg.walk() if p.get_filename()]
+    print(f"- Mail vom {msg.get('Date', '?')[:16]}: Anhänge {names or 'keine'}")
     for part in msg.walk():
         name = part.get_filename()
         if not name:
             continue
         name = str(make_header(decode_header(name)))
-        if not name.lower().endswith(".xlsx"):
+        if not name.lower().endswith((".xlsx", ".xlsm")):
+            print(f"  übersprungen: {name} (keine .xlsx-Datei)")
             continue
         path = tmp / f"{mid.decode()}_{pathlib.Path(name).name}"
         path.write_bytes(part.get_payload(decode=True))
