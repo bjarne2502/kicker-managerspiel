@@ -91,7 +91,7 @@ h2{font-size:26px}.thead h2{font-size:30px}.kpis{margin-left:0}.kpi .num{font-si
 .vs .num{font-size:40px}
 .bars .r{grid-template-columns:minmax(0,120px) minmax(0,1fr) auto}
 .halves{grid-template-columns:1fr}
-.hero h2{font-size:30px}.tps{gap:6px}.tp{padding:8px}.tp .num{font-size:26px}.tp b{font-size:13px}
+.hero h2{font-size:30px}.hero .kpis{width:100%}.hero .kpi{padding:8px 10px}.kpi.big1 .num{font-size:38px}.tps{gap:6px}.tp{padding:8px}.tp .num{font-size:26px}.tp b{font-size:13px}
 }
 
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
@@ -250,6 +250,8 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .pc .shirt{margin:0 auto 2px}
 .hero{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end}
 .hero h2{font-size:40px}
+.hero .kpis{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0}
+.hero .kpi{min-width:0}.hero .kpi .num{white-space:nowrap}
 .kpi.big1{background:var(--pitch);color:#fff;border-color:var(--pitch)}
 .kpi.big1 small,.kpi.big1 .small{color:#cfe6d9}.kpi.big1 .small{display:block}.kpi.big1 .num{font-size:44px}.kpi.big1 .num.d{color:#ffb3b6}
 .ms td{vertical-align:middle}
