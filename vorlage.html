@@ -37,6 +37,9 @@ header .hs{border-color:rgba(255,255,255,.35)}header .hs button{background:trans
 #side{position:sticky;top:0;max-height:100vh;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:10px 10px 30px}
 .hctl{display:contents}
 .mbtn,.hsum,.scrim{display:none}
+.nowb{order:4;border:0;background:var(--acc);color:#1a1400;font:600 14px Inter,sans-serif;border-radius:999px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.nowb[hidden]{display:none}
+#season{order:1}header .st{order:2}#mdSel{order:3}#lead{order:5}#nameSeg{order:6}header label{order:7}
 nav .grp{font-size:12px;color:var(--mut);margin:14px 10px 4px}
 nav button{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;text-align:left;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:14px;min-height:32px}
 nav button:hover{background:var(--soft)}
@@ -57,6 +60,8 @@ main{padding:24px 24px 60px;max-width:1500px}
 h2{font-size:30px;font-weight:700}
 h3{font-size:21px;font-weight:700}
 @media (max-width:820px){
+.mbtn{order:0}.hsum{order:1}.nowb{order:2}
+@media(max-width:380px){.nowb .nl{display:none}.nowb{padding:7px 11px;font-size:16px}}
 .app{grid-template-columns:1fr}
 header{position:sticky;top:0;z-index:50;padding:8px 12px;gap:12px;flex-wrap:nowrap}
 header h1{font-size:23px}
@@ -68,7 +73,7 @@ header h1{font-size:23px}
 .hx:disabled{opacity:.3}
 header h1{white-space:nowrap;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hsum{flex:none}
-@media(max-width:480px){header h1{display:none}.hsum{margin:0 auto}.hsum select{font-size:18px;padding:6px 12px}}
+@media(max-width:480px){.nowb{padding:7px 10px;font-size:13px}header h1{display:none}.hsum{margin:0 auto}.hsum select{font-size:18px;padding:6px 12px}}
 #side{position:fixed;top:0;left:0;bottom:0;width:min(320px,86vw);max-height:none;z-index:60;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.3);border-right:0}
 body.menu #side{transform:none}
 body.menu .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55}
@@ -117,6 +122,7 @@ svg text{font-family:Inter,sans-serif}
   <button id="menuBtn" class="mbtn" aria-label="Menü öffnen" aria-expanded="false">☰</button>
   <h1 id="title">Managerspiel</h1>
   <span class="hsum"><button class="hx" id="hprev" aria-label="Vorheriger Spieltag">‹</button><select id="hmd" aria-label="Spieltag"></select><button class="hx" id="hnext" aria-label="Nächster Spieltag">›</button></span>
+  <button id="nowBtn" class="nowb" hidden title="Zur laufenden Saison und zum neuesten Spieltag" aria-label="Zum aktuellen Spieltag">↻<span class="nl"> Aktuell</span></button>
   <div id="hctl" class="hctl">
     <select id="season" class="hsel" aria-label="Saison"></select>
     <span class="st">nach dem</span>
@@ -459,6 +465,7 @@ seasonSel.innerHTML = SEAS.map((x, i) => `<option value="${i}">${esc(x.saison)}$
 seasonSel.addEventListener('change', () => { loadSeason(+seasonSel.value); chrome(); route(); });
 const mdSel = document.getElementById('mdSel');
 mdSel.addEventListener('change', () => { loadSeason(si, +mdSel.value); chrome(); route(); });
+document.getElementById('nowBtn').addEventListener('click', () => { loadSeason(0); chrome(); route(); });
 // Handy: Spieltag direkt in der Kopfzeile wechseln
 const goMd = md => { loadSeason(si, md); chrome(); route(); };
 document.getElementById('hmd').addEventListener('change', e => goMd(+e.target.value));
@@ -471,6 +478,7 @@ function buildMine() {
 mineSel.addEventListener('change', () => { const t = byNo(mineSel.value); ls.set('ms-person', t ? persons(t.manager)[0] : ''); mine = t || null; buildNav(); route(); });
 function chrome() {
   seasonSel.value = si;
+  document.getElementById('nowBtn').hidden = si === 0 && N === SEAS[0].spieltag;
   const hmd = document.getElementById('hmd'), short = S.saison.slice(2, 4) + '/' + S.saison.slice(5, 7);
   hmd.innerHTML = Array.from({length: SEAS[si].spieltag}, (_, k) => SEAS[si].spieltag - k).map(m => `<option value="${m}"${m === N ? ' selected' : ''}>${short} · ${m}. Sp.</option>`).join('');
   document.getElementById('hprev').disabled = N <= 1; document.getElementById('hnext').disabled = N >= SEAS[si].spieltag;
