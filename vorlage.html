@@ -259,6 +259,15 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .bmp1 .tn.win{font-weight:800}
 .sc{background:var(--ink);color:#fff;border-radius:6px;padding:3px 10px;font:700 20px "Barlow Condensed",sans-serif;min-width:58px;text-align:center}
 .sc.open{background:var(--soft);color:var(--ink)}
+:root{--zcl:#1d4fa8;--zel:#e07b00;--zecl:#2e9d5b;--zrel:#e8b400;--zab:#c0262d}
+#blt td.zc{box-shadow:inset 4px 0 0 transparent;padding-left:10px}
+#blt tr.z-cl td.zc{box-shadow:inset 4px 0 0 var(--zcl)}#blt tr.z-el td.zc{box-shadow:inset 4px 0 0 var(--zel)}#blt tr.z-ecl td.zc{box-shadow:inset 4px 0 0 var(--zecl)}
+#blt tr.z-rel td.zc{box-shadow:inset 4px 0 0 var(--zrel)}#blt tr.z-ab td.zc{box-shadow:inset 4px 0 0 var(--zab)}
+#blt tr.z-cl:nth-child(4) td,#blt tr.z-ecl td,#blt tr.z-rel td{border-bottom:2px solid #c9d3cc}
+#blt tr:has(+ tr.z-rel) td{border-bottom:2px solid #c9d3cc}
+.zleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}
+.zleg span{display:inline-flex;align-items:center;gap:6px}.zleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.zleg .z-cl{background:var(--zcl)}.zleg .z-el{background:var(--zel)}.zleg .z-ecl{background:var(--zecl)}.zleg .z-rel{background:var(--zrel)}.zleg .z-ab{background:var(--zab)}
 .mdnav{display:inline-flex;align-items:center;gap:6px}
 .arr{border:1px solid var(--line);background:var(--card);color:var(--pitch);font-size:20px;font-weight:700;width:40px;height:38px;border-radius:8px;cursor:pointer;line-height:1}
 .arr:hover{background:var(--soft)}.arr:disabled{color:var(--line);cursor:default;background:var(--card)}
@@ -862,6 +871,9 @@ function matchDetail(g, m) {
 // Kurze Vereinsnamen wie in der Kicker-App
 const SHORT = {Gladbach: 'M’gladbach', Pauli: 'St. Pauli', Holstein: 'Kiel', Werder: 'Bremen'};
 const blName = t => { const k = clubKey(t); return k ? (SHORT[k] || k) : (t.shortName || t.teamName); };
+// Bedeutung der Tabellenplätze
+const ZONES = [['z-cl', 'Champions League'], ['z-el', 'Europa League'], ['z-ecl', 'Conference League'], ['z-rel', 'Relegation'], ['z-ab', 'Abstieg']];
+const zone = (p, n) => p <= 4 ? 'z-cl' : p === 5 ? 'z-el' : p === 6 ? 'z-ecl' : p === n - 2 ? 'z-rel' : p >= n - 1 ? 'z-ab' : '';
 let blMd = null;
 function viewBL() {
   const year = S.saison.slice(0, 4);
@@ -888,7 +900,7 @@ function viewBL() {
   olGet(`getbltable/bl1/${year}`).then(tb => {
     const el = document.getElementById('blt'); if (!el) return;
     el.innerHTML = `<table><thead><tr><th class="l">Pl.</th><th class="l">Verein</th><th>Sp</th><th class="hm">S</th><th class="hm">U</th><th class="hm">N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>
-      ${tb.map((r, i) => `<tr><td class="l big">${i + 1}.</td><td class="l"><span class="pn">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table>`;
+      ${tb.map((r, i) => `<tr class="${zone(i + 1, tb.length)}"><td class="l big zc">${i + 1}.</td><td class="l"><span class="pn">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table><div class="zleg">${ZONES.map(z => `<span><i class="${z[0]}"></i>${z[1]}</span>`).join('')}</div><p class="small">Übliche Verteilung; die Europapokal-Plätze können sich durch den DFB-Pokalsieger verschieben.</p>`;
   }).catch(() => fail('blt'));
   const blm = document.getElementById('blm');
   const toggle = box => { const det = box.querySelector('.bmd'), open = det.hidden;
