@@ -1,5 +1,5 @@
-# Baut die Seite neu, sobald jemand Wappen (Ordner wappen/) oder ein eigenes Bild-Logo (bild-logo.*) hochlädt.
-name: Seite nach neuen Wappen oder Logo bauen
+# Baut die Seite neu, sobald jemand Wappen (Ordner wappen/), ein Bild-Logo (bild-logo.*) oder ein App-Symbol (app-icon.*) hochlädt.
+name: Seite nach neuen Wappen, Logo oder App-Symbol bauen
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
     paths:
       - "wappen/**"
       - "bild-logo.*"
+      - "app-icon.*"
   workflow_dispatch: {}
 
 permissions:
@@ -25,15 +26,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install openpyxl
+      - run: pip install openpyxl pillow
       - run: python build.py
       - name: Änderung hochladen
         run: |
           git config user.name "Managerspiel-Bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html
+          git add index.html manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png favicon-64.png
           git diff --cached --quiet && exit 0
-          git commit -m "Seite mit neuen Wappen bzw. Logo gebaut"
+          git commit -m "Seite mit neuen Wappen, Logo bzw. App-Symbol gebaut"
           git push
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
         env:

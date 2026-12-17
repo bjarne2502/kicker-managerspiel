@@ -6,9 +6,9 @@
 <title>Achims Kicker-Managerspiel</title>
 <meta name="description" content="Tabelle, Teams, Rekorde und Geschichte unseres Kicker-Managerspiels seit 2000/01.">
 <meta name="theme-color" content="#0e5a36">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="favicon-64.png">
+<link rel="manifest" href="manifest.webmanifest?v=__ICONV__">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=__ICONV__">
+<link rel="icon" type="image/png" href="favicon-64.png?v=__ICONV__">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Managerspiel">
@@ -1044,7 +1044,7 @@ function drawElf(cv, m) {
     x.textAlign = 'right'; x.font = F(700, 34); x.fillText(`${c.n} Spieler`, W - 84, y + 36); x.textAlign = 'left'; });
 }
 
-const APPICON = new Image(); APPICON.src = D.bildlogo || 'icon-192.png';
+const APPICON = new Image(); APPICON.src = D.bildlogo || 'icon-192.png?v=' + D.iconv;
 APPICON.onload = () => { if (location.hash === '#bericht') route(); };
 function drawLogo(x, W) { const im = APPICON; if (!im.complete || !im.naturalWidth) return;
   if (!D.bildlogo) { x.save(); x.beginPath(); x.roundRect(W - 60 - 150, 50, 150, 150, 30); x.clip(); x.drawImage(im, W - 60 - 150, 50, 150, 150); x.restore(); return; }

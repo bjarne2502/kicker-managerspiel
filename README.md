@@ -37,3 +37,7 @@ Das aktualisiert `daten/aktuell.json` und `index.html`. Beides committen und pus
 ## Eigenes Logo in den geteilten Bildern
 
 Spieltagsbericht und Elf des Spieltags zeigen oben rechts das App-Symbol. Für ein eigenes Logo eine Datei `bild-logo.png` (oder `.jpg` / `.webp`) in den Hauptordner des Repositorys legen. GitHub baut die Seite danach automatisch neu. Das Bild wird mit weißem Hintergrund eingesetzt, das Seitenverhältnis bleibt erhalten. Achtung: Alles im Repository ist öffentlich abrufbar.
+
+## Eigenes App-Symbol
+
+Ein quadratisches Bild (mindestens 512 × 512 px) als `app-icon.png` (oder `.jpg` / `.webp`) in den Hauptordner legen. GitHub erzeugt daraus automatisch alle Größen (`icons.py`) und baut die Seite neu.
