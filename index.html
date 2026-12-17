@@ -166,7 +166,7 @@ tr.champ td{background:#fff6d6}
     <span class="st">nach dem</span>
     <button class="hx dx" id="dprev" aria-label="Vorheriger Spieltag">‹</button><select id="mdSel" class="hsel" aria-label="Spieltag"></select><button class="hx dx" id="dnext" aria-label="Nächster Spieltag">›</button>
     <span class="lead" id="lead"></span>
-    <label class="mylbl"><span>Mein Team</span> <select id="mine"></select></label>
+    <label class="mylbl"><span>Ich bin</span> <select id="mine"></select></label>
   </div>
 </header>
 <div class="toast" id="toast" hidden role="status"></div>
@@ -545,10 +545,12 @@ document.getElementById('hnext').addEventListener('click', () => goMd(curMd() + 
 document.getElementById('dprev').addEventListener('click', () => goMd(curMd() - 1));
 document.getElementById('dnext').addEventListener('click', () => goMd(curMd() + 1));
 function buildMine() {
-  mineSel.innerHTML = '<option value="">– keins –</option>' + [...T].sort((a, b) => nm(a).localeCompare(nm(b), 'de')).map(t => `<option value="${t.no}">${esc(nm(t))}</option>`).join('');
-  mineSel.value = mine ? mine.no : '';
+  mineSel.innerHTML = '<option value="">Ich bin …</option>' + mePeople().map(n => `<option>${esc(n)}</option>`).join('');
+  mineSel.value = mePeople().includes(myPerson()) ? myPerson() : '';
 }
-mineSel.addEventListener('change', () => { const t = byNo(mineSel.value); ls.set('ms-person', t ? persons(t.manager)[0] : ''); mine = t || null; buildNav(); route(); });
+// Auswahl „Ich bin“: einzelne Personen der laufenden Saison (bei Spielgemeinschaften jede Person einzeln); gemerkt wird die Person, nicht das Team
+function mePeople() { return [...new Set(SEAS[0].teams.flatMap(t => persons(t.manager)))].sort((a, b) => a.localeCompare(b, 'de')); }
+mineSel.addEventListener('change', () => { const n = mineSel.value; ls.set('ms-person', n); mine = n ? T.find(t => persons(t.manager).includes(n)) || null : null; buildNav(); route(); });
 function chrome() {
   seasonSel.value = si;
   document.getElementById('nowBtn').hidden = si === 0 && curMd() === SEAS[0].spieltag;
@@ -1148,8 +1150,8 @@ function viewStart() {
   const topCard = `<div class="card"><h3>Die besten Teams am ${m + 1}. Spieltag</h3><div class="tps">${pod}</div></div>`;
   if (!mine) {
     main.innerHTML = `<div class="stack" style="max-width:900px"><div class="card"><h2>Mein Spieltag</h2>
-      <p>Wähle dein Team, dann siehst du hier nach jedem Spieltag deine Punkte, deine Spieler und deinen Platz.</p>
-      <select class="sel" id="pickMine"><option value="">Team auswählen …</option>${[...T].sort((a, b) => nm(a).localeCompare(nm(b), 'de')).map(t => `<option value="${t.no}">${esc(nm(t))} (${esc(nm2(t))})</option>`).join('')}</select></div>${topCard}</div>`;
+      <p>Wähle aus, wer du bist. Dann siehst du hier nach jedem Spieltag deine Punkte, deine Spieler und deinen Platz.</p>
+      <select class="sel" id="pickMine"><option value="">Ich bin …</option>${mePeople().map(n => `<option>${esc(n)}</option>`).join('')}</select></div>${topCard}</div>`;
     document.getElementById('pickMine').addEventListener('change', e => { mineSel.value = e.target.value; mineSel.dispatchEvent(new Event('change')); });
     return;
   }
