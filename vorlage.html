@@ -259,15 +259,20 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .bmp1 .tn.win{font-weight:800}
 .sc{background:var(--ink);color:#fff;border-radius:6px;padding:3px 10px;font:700 20px "Barlow Condensed",sans-serif;min-width:58px;text-align:center}
 .sc.open{background:var(--soft);color:var(--ink)}
-:root{--zcl:#1d4fa8;--zel:#e07b00;--zecl:#2e9d5b;--zrel:#e8b400;--zab:#c0262d}
-#blt td.zc{box-shadow:inset 4px 0 0 transparent;padding-left:10px}
-#blt tr.z-cl td.zc{box-shadow:inset 4px 0 0 var(--zcl)}#blt tr.z-el td.zc{box-shadow:inset 4px 0 0 var(--zel)}#blt tr.z-ecl td.zc{box-shadow:inset 4px 0 0 var(--zecl)}
-#blt tr.z-rel td.zc{box-shadow:inset 4px 0 0 var(--zrel)}#blt tr.z-ab td.zc{box-shadow:inset 4px 0 0 var(--zab)}
+:root{--zcl:#8ba6d6;--zel:#e8b98a;--zecl:#9fcfb0;--zrel:#ecdc9a;--zab:#e3a5a7}
+#blt td.zc{box-shadow:inset 3px 0 0 transparent;padding-left:10px}
+#blt tr.z-cl td.zc{box-shadow:inset 3px 0 0 var(--zcl)}#blt tr.z-el td.zc{box-shadow:inset 3px 0 0 var(--zel)}#blt tr.z-ecl td.zc{box-shadow:inset 3px 0 0 var(--zecl)}
+#blt tr.z-rel td.zc{box-shadow:inset 3px 0 0 var(--zrel)}#blt tr.z-ab td.zc{box-shadow:inset 3px 0 0 var(--zab)}
 #blt tr.z-cl:nth-child(4) td,#blt tr.z-ecl td,#blt tr.z-rel td{border-bottom:2px solid #c9d3cc}
 #blt tr:has(+ tr.z-rel) td{border-bottom:2px solid #c9d3cc}
 .zleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}
 .zleg span{display:inline-flex;align-items:center;gap:6px}.zleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .zleg .z-cl{background:var(--zcl)}.zleg .z-el{background:var(--zel)}.zleg .z-ecl{background:var(--zecl)}.zleg .z-rel{background:var(--zrel)}.zleg .z-ab{background:var(--zab)}
+#tab td.zc{box-shadow:inset 3px 0 0 transparent;padding-left:10px}
+#tab tr.geld td.zc{box-shadow:inset 3px 0 0 #d8bf6a}
+#tab tr.geld:has(+ tr:not(.geld)) td{border-bottom:2px solid #c9d3cc}
+.gw{color:#8a6d12;font-weight:600;white-space:nowrap}
+.halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .mdnav{display:inline-flex;align-items:center;gap:6px}
 .arr{border:1px solid var(--line);background:var(--card);color:var(--pitch);font-size:20px;font-weight:700;width:40px;height:38px;border-radius:8px;cursor:pointer;line-height:1}
 .arr:hover{background:var(--soft)}.arr:disabled{color:var(--line);cursor:default;background:var(--card)}
@@ -275,7 +280,7 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .bmg{display:block;margin-top:4px;line-height:1.4}
 .bm{cursor:pointer;border-radius:10px;transition:background .15s}.bm:hover{background:#fafcfa}
 .bmx{display:block;width:max-content;margin:6px 0 0 auto;padding:4px 12px;border:1px solid var(--pitch);border-radius:999px;color:var(--pitch);font-weight:600}
-.bm[aria-expanded=true]{background:var(--soft);box-shadow:inset 4px 0 0 var(--pitch);padding:10px 10px 12px 14px;margin:6px 0;border-bottom-color:transparent}
+.bm[aria-expanded=true]{background:var(--soft);box-shadow:inset 3px 0 0 var(--pitch);padding:10px 10px 12px 14px;margin:6px 0;border-bottom-color:transparent}
 .bm[aria-expanded=true] .bmx{background:var(--pitch);color:#fff}
 .bmd{cursor:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
 .bmdh{font-weight:700;color:var(--pitch);padding-bottom:8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
@@ -346,6 +351,10 @@ function loadSeason(i, md) {
   elfMd = L; repMd = L; idealCache = undefined; vsA = vsB = wifName = null;
   const me = myPerson(); mine = me ? T.find(t => persons(t.manager).includes(me)) || null : null;
 }
+// Geldränge laut Gewinnverteilung der Saison (Hinrunde = Sp. 1–17, Rückrunde = Sp. 18–34)
+const prizes = () => D.gewinne?.[S.saison] || null;
+const halfTable = (a, b) => { const v = T.map(t => ({t, p: sum(t.pts.slice(a, b))})); v.forEach(x => x.r = 1 + v.filter(o => o.p > x.p).length); return v.sort((x, y) => x.r - y.r); };
+const euro = v => `${v.toLocaleString('de-DE')} €`;
 const winners = m => { const mx = Math.max(...T.map(t => t.pts[m])); return {mx, w: T.filter(t => t.pts[m] === mx)}; };
 const names = a => a.map(t => nm(t)).join(' & ');
 const mdOpts = sel => Array.from({length: N}, (_, k) => N - 1 - k).map(m => `<option value="${m}"${m === sel ? ' selected' : ''}>${m + 1}. Spieltag</option>`).join('');
@@ -477,19 +486,24 @@ let cleanup = [];
 
 /* ---------- Tabelle ---------- */
 function viewTabelle() {
-  const cw = winners(L), l = lp(L), hasB = N === SEAS[si].spieltag && T.some(t => t.budget != null);
+  const G = prizes(), cw = winners(L), l = lp(L), hasB = N === SEAS[si].spieltag && T.some(t => t.budget != null);
   main.innerHTML = `<div class="tgrid">
   <div class="card"><h3>Tabelle</h3><p class="cap">Zeile anklicken öffnet das Team · Form = Punkte der letzten 5 Spieltage</p>
-    <div class="scroll"><table id="tab"><thead><tr><th class="l">Pl.</th><th class="l"></th><th class="l">Team</th><th>${N}. Sp.</th><th class="hm">Form</th><th>Gesamt</th>${hasB ? '<th class="hm">Budget</th>' : ''}</tr></thead><tbody>
+    <div class="scroll"><table id="tab"><thead><tr><th class="l">Pl.</th><th class="l"></th><th class="l">Team</th><th>${N}. Sp.</th><th class="hm">Form</th><th>Gesamt</th>${G ? '<th>Gewinn</th>' : ''}${hasB ? '<th class="hm">Budget</th>' : ''}</tr></thead><tbody>
     ${order.map(t => { const d = N > 1 ? t.rk[L - 1] - t.rk[L] : 0;
-      return `<tr class="row${isMine(t) ? ' mine' : ''}" data-no="${t.no}"><td class="l big">${t.rk[L]}.</td><td class="l small">${d > 0 ? `<span class="u">▲${d}</span>` : d < 0 ? `<span class="d">▼${-d}</span>` : '<span class="e">–</span>'}</td>
-      <td class="l tm"><b>${esc(nm(t))}</b><span>${esc(nm2(t))}</span></td><td>${t.pts[L]}</td><td class="hm">${form(t)}</td><td class="big">${t.cum[L]}</td>${hasB ? `<td class="small hm">${de(t.budget, 2)}</td>` : ''}</tr>`; }).join('')}
+      const pr = G ? G.gesamt[t.rk[L]] : 0;
+      return `<tr class="row${isMine(t) ? ' mine' : ''}${pr ? ' geld' : ''}" data-no="${t.no}"><td class="l big zc">${t.rk[L]}.</td><td class="l small">${d > 0 ? `<span class="u">▲${d}</span>` : d < 0 ? `<span class="d">▼${-d}</span>` : '<span class="e">–</span>'}</td>
+      <td class="l tm"><b>${esc(nm(t))}</b><span>${esc(nm2(t))}</span></td><td>${t.pts[L]}</td><td class="hm">${form(t)}</td><td class="big">${t.cum[L]}</td>${G ? `<td class="small gw">${pr ? euro(pr) : ''}</td>` : ''}${hasB ? `<td class="small hm">${de(t.budget, 2)}</td>` : ''}</tr>`; }).join('')}
     </tbody></table></div></div>
   <div class="side">
     <div class="card" id="vc"><div class="row2"><h3>Verlauf</h3>${SEG}</div>
       <p class="cap" id="vcap"></p><svg id="ch" data-h="360" style="width:100%;display:block"></svg></div>
     <div class="card"><h3>${N}. Spieltag</h3><div class="win" style="margin:10px 0 14px"><span class="num">${cw.mx}</span><div><span class="small">${cw.w.length > 1 ? 'Spieltagssieger (geteilt)' : 'Spieltagssieger'}</span><br><b>${esc(names(cw.w))}</b></div></div>
       ${l ? `<div class="lp"><div><span class="small">Glückspilz</span><b>${esc(names(l.luck))}</b><span class="small u">▲ ${l.mx} Plätze</span></div><div class="bad"><span class="small">Pechvogel</span><b>${esc(names(l.bad))}</b><span class="small d">▼ ${-l.mn} Plätze</span></div></div>` : ''}</div>
+    ${G ? (() => { const half = (lbl, a, b, P) => { if (L < a) return `<div><b>${lbl}</b><p class="small e">beginnt mit dem ${a + 1}. Spieltag</p></div>`;
+        const ht = halfTable(a, Math.min(b, N)), done = N >= b;
+        return `<div><b>${lbl}</b> <span class="small">${done ? 'abgeschlossen' : `läuft · nach ${Math.min(b, N) - a} Sp.`}</span><ol class="rank5">${ht.filter(x => P[x.r]).map(x => `<li${isMine(x.t) ? ' class="mine"' : ''}><span class="e">${x.r}.</span><span class="w">${esc(nm(x.t))}</span><span class="small">${x.p} Pkt.</span><b class="gw">${euro(P[x.r])}</b></li>`).join('')}</ol></div>`; };
+      return `<div class="card"><h3>Geldränge</h3><p class="cap">Laut Gewinnverteilung ${esc(S.saison)}: Endtabelle ${Object.keys(G.gesamt).length} Plätze (in der Tabelle markiert), dazu Hin- und Rückrunde</p><div class="halves">${half('Hinrunde', 0, 17, G.hin)}${half('Rückrunde', 17, 34, G.rueck)}</div></div>`; })() : ''}
     <div class="card"><h3>Spieltagssieger</h3><p class="cap">Höchste Punktzahl je Spieltag</p><div class="mdl">
       ${Array.from({length: N}, (_, k) => N - 1 - k).map(m => { const w = winners(m); return `<div><span class="e">${m + 1}.</span><span class="w" title="${esc(names(w.w))}">${esc(names(w.w))}</span><b>${w.mx}</b></div>`; }).join('')}
     </div></div>
