@@ -1,8 +1,10 @@
-# Einmalig von Hand starten: ergänzt die Bundesliga-Spiele 2000/01–2009/10 um Halbzeitstand und Statistiken (football-data.co.uk).
-name: Bundesliga 2000–2010 ergänzen
+# Baut das geprüfte Bundesliga-Archiv (alle abgeschlossenen Saisons ab 2000/01) neu: von Hand und jedes Jahr Anfang Juli.
+name: Bundesliga-Archiv aufbauen
 
 on:
   workflow_dispatch: {}
+  schedule:
+    - cron: "23 4 5 7 *"
 
 permissions:
   contents: write
@@ -13,21 +15,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  ergaenzen:
+  archiv:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python scripts/bl_fd.py
+      - run: python scripts/bl_archiv.py
       - name: Änderung hochladen
         run: |
           git config user.name "Managerspiel-Bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add daten/bl
           git diff --cached --quiet && exit 0
-          git commit -m "Bundesliga 2000–2010: Halbzeitstände und Statistiken ergänzt"
+          git commit -m "Bundesliga-Archiv neu gebaut"
           git push
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
         env:

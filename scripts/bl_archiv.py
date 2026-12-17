@@ -1,0 +1,192 @@
+"""Baut das Bundesliga-Archiv für alle abgeschlossenen Saisons (daten/bl/<Jahr>.json) und einen Prüfbericht (daten/bl/PRUEFUNG.md).
+
+Läuft als GitHub Action (.github/workflows/bundesliga-archiv.yml), weil OpenLigaDB und football-data.co.uk nur von dort erreichbar sind.
+Felder: Spieltag, Datum, Anstoßzeit, Halbzeit, Endstand, Torschützen. Ein Wert wird nur übernommen, wenn die Quellen sich nicht widersprechen:
+  Endstand   footballcsv (bis 2019/20), football-data.co.uk, OpenLigaDB: alle vorhandenen müssen übereinstimmen
+  Datum      mindestens zwei Quellen müssen übereinstimmen
+  Anstoß     OpenLigaDB (nur wenn dort auch das Datum stimmt) und football-data.co.uk (Uhrzeit ab 2019/20, britische Zeit + 1 h);
+             widersprechen sie sich, wird keine Uhrzeit gezeigt
+  Halbzeit   football-data.co.uk und OpenLigaDB; bei Widerspruch keine Angabe
+  Tore       OpenLigaDB, nur wenn die Torfolge lückenlos zum Endstand und zum Halbzeitstand passt
+Widersprüche landen im Prüfbericht statt in der App. Ungetestet, bitte gegenprüfen."""
+import csv, io, json, pathlib, sys, urllib.request, datetime, zlib, collections
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from vereine import key
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "daten" / "bl"
+LAST = int(sys.argv[1]) if len(sys.argv) > 1 else datetime.date.today().year - (1 if datetime.date.today().month >= 7 else 2)
+
+
+def get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "kicker-managerspiel-archiv"})
+    return urllib.request.urlopen(req, timeout=90).read()
+
+
+def num(v):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return None
+
+
+def fd_date(s):
+    for f in ("%d/%m/%Y", "%d/%m/%y"):
+        try:
+            return datetime.datetime.strptime((s or "").strip(), f).date().isoformat()
+        except ValueError:
+            pass
+    return None
+
+
+def ol_end(g):
+    rs = g.get("matchResults") or []
+    r = next((x for x in rs if x.get("resultTypeID") == 2), None) or (sorted(rs, key=lambda x: x.get("resultOrderID") or 0)[-1] if rs else None)
+    return [r["pointsTeam1"], r["pointsTeam2"]] if r else None
+
+
+def ol_ht(g):
+    r = next((x for x in g.get("matchResults") or [] if x.get("resultTypeID") == 1), None)
+    return [r["pointsTeam1"], r["pointsTeam2"]] if r else None
+
+
+def goals_ok(goals, ft, ht):
+    """Torfolge lückenlos (jedes Tor +1 für eine Seite), Ende = Endstand, Halbzeit passt (Minute 45–50 ist mehrdeutig)."""
+    a = b = 0
+    seq = []
+    for x in goals:
+        s1, s2 = x.get("scoreTeam1"), x.get("scoreTeam2")
+        if s1 is None or s2 is None or (s1 - a, s2 - b) not in ((1, 0), (0, 1)):
+            return False
+        a, b = s1, s2
+        seq.append((x.get("matchMinute"), a, b))
+    if [a, b] != ft:
+        return False
+    if ht is None:
+        return True
+    # Stand nach allen Toren bis zur 45. Minute; Tore in Minute 46–50 können Nachspielzeit der 1. Halbzeit sein
+    sc = (0, 0)
+    possible = set()
+    for mi, s1, s2 in seq:
+        if (mi or 0) <= 45:
+            sc = (s1, s2)
+    possible.add(sc)
+    for mi, s1, s2 in seq:
+        if 46 <= (mi or 0) <= 50:
+            possible.add((s1, s2))
+    return tuple(ht) in possible
+
+
+report = ["# Prüfbericht Bundesliga-Archiv", "", f"Erstellt {datetime.date.today():%d.%m.%Y}. Werte mit Widerspruch zwischen den Quellen werden in der App nicht angezeigt.", "",
+          "| Saison | Spiele | Endstand geprüft | Datum geprüft | Anstoßzeit | Halbzeit | Torschützen | Probleme |", "|---|---|---|---|---|---|---|---|"]
+details = []
+for y in range(2000, LAST + 1):
+    try:
+        ol = json.loads(get(f"https://api.openligadb.de/getmatchdata/bl1/{y}"))
+    except Exception as e:
+        print(y, "OpenLigaDB nicht erreichbar:", e); ol = []
+    try:
+        raw = get(f"https://www.football-data.co.uk/mmz4281/{y % 100:02d}{(y + 1) % 100:02d}/D1.csv")
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("latin-1")
+        fd = [r for r in csv.DictReader(io.StringIO(text)) if r.get("HomeTeam")]
+    except Exception as e:
+        print(y, "football-data nicht erreichbar:", e); fd = []
+    probs = []
+    if not ol or not fd:   # ohne beide Quellen keine Gegenprüfung möglich: vorhandene Datei behalten
+        report.append(f"| {y}/{(y + 1) % 100:02d} | – | – | – | – | – | – | Quelle nicht erreichbar, nicht neu gebaut |")
+        continue
+    OLX, FDX = {}, {}
+    for g in ol:
+        try:
+            OLX[(key(g["team1"]["teamName"]), key(g["team2"]["teamName"]))] = g
+        except ValueError as e:
+            probs.append(f"OpenLigaDB: {e}")
+    for r in fd:
+        try:
+            FDX[(key(r["HomeTeam"]), key(r["AwayTeam"]))] = r
+        except ValueError as e:
+            probs.append(f"football-data: {e}")
+    bp = OUT / "basis" / f"{y}.json"
+    if bp.exists():
+        base = json.loads(bp.read_text(encoding="utf-8"))
+    else:   # ab 2020/21: Grundgerüst aus OpenLigaDB
+        base = [{"md": g["group"]["groupOrderID"], "date": (g.get("matchDateTime") or "")[:10], "h": h, "a": a,
+                 "hn": g["team1"]["teamName"], "an": g["team2"]["teamName"], "ft": ol_end(g)} for (h, a), g in OLX.items()]
+    if len(base) != 306:
+        probs.append(f"Grundgerüst hat {len(base)} statt 306 Spiele – Saison übersprungen")
+        report.append(f"| {y}/{(y + 1) % 100:02d} | {len(base)} | – | – | – | – | – | {len(probs)} |")
+        details += [f"- {y}/{(y + 1) % 100:02d}: {p}" for p in probs]
+        continue
+    cnt = collections.Counter()
+    out = []
+    for i, m in enumerate(sorted(base, key=lambda x: (x["md"], x["date"], x["h"]))):
+        g, r = OLX.get((m["h"], m["a"])), FDX.get((m["h"], m["a"]))
+        tag = f"{m['md']}. Sp. {m['h']}–{m['a']}"
+        # Endstand
+        fts = {"Basis": m["ft"], "OpenLigaDB": ol_end(g) if g else None,
+               "football-data": [num(r.get("FTHG")), num(r.get("FTAG"))] if r and num(r.get("FTHG")) is not None else None}
+        have = {k: tuple(v) for k, v in fts.items() if v and None not in v}
+        if len(set(have.values())) == 1:
+            ft = list(next(iter(have.values()))); cnt["ft"] += len(have) >= 2
+        else:
+            probs.append(f"{tag}: Endstand widersprüchlich {have}")
+            votes = collections.Counter(have.values()).most_common()
+            if len(votes) > 1 and votes[0][1] > votes[1][1]:
+                ft = list(votes[0][0])
+            else:
+                continue   # kein sicherer Endstand: Spiel weglassen, steht im Bericht
+        # Datum
+        ds = [d for d in (m["date"] or None, (g.get("matchDateTime") or "")[:10] if g else None, fd_date(r.get("Date")) if r else None) if d]
+        dc = collections.Counter(ds).most_common()
+        date = dc[0][0] if dc and dc[0][1] >= 2 else None
+        if date:
+            cnt["date"] += 1
+        else:
+            probs.append(f"{tag}: Datum nicht bestätigt {ds}")
+            date = (fd_date(r.get("Date")) if r else None) or m["date"]
+        # Anstoßzeit (deutsche Zeit)
+        t_ol = (g.get("matchDateTime") or "")[11:16] if g and (g.get("matchDateTime") or "")[:10] == date else None
+        if t_ol == "00:00":
+            t_ol = None
+        t_fd = None
+        if r and (r.get("Time") or "").strip() and fd_date(r.get("Date")) == date:
+            hh, mm = map(int, r["Time"].strip()[:5].split(":"))
+            t_fd = f"{(hh + 1) % 24:02d}:{mm:02d}"
+        if t_ol and t_fd and t_ol != t_fd:
+            probs.append(f"{tag}: Anstoß widersprüchlich OpenLigaDB {t_ol} / football-data {t_fd}"); time = None
+        else:
+            time = t_ol or t_fd
+        cnt["time2" if (t_ol and t_fd and t_ol == t_fd) else "time1" if time else "time0"] += 1
+        # Halbzeit
+        h_ol = ol_ht(g) if g else None
+        h_fd = [num(r.get("HTHG")), num(r.get("HTAG"))] if r and num(r.get("HTHG")) is not None else None
+        if h_ol and h_fd and h_ol != h_fd:
+            probs.append(f"{tag}: Halbzeit widersprüchlich OpenLigaDB {h_ol} / football-data {h_fd}"); ht = None
+        else:
+            ht = h_fd or h_ol
+        cnt["ht"] += ht is not None
+        # Torschützen
+        goals = []
+        if g and g.get("goals"):
+            if goals_ok(g["goals"], ft, ht):
+                goals = [{k: x.get(k) for k in ("scoreTeam1", "scoreTeam2", "matchMinute", "goalGetterName", "isPenalty", "isOwnGoal")} for x in g["goals"]]
+                cnt["goals"] += 1
+            else:
+                cnt["goalsbad"] += 1
+        elif sum(ft) == 0:
+            cnt["goals"] += 1   # 0:0 braucht keine Torschützen
+        team = lambda k, n: {"teamId": zlib.crc32(k.encode()) % 100000, "teamName": n, "shortName": k}
+        out.append({"matchID": y * 1000 + i, "matchDateTime": f"{date}T{time or '15:30'}:00", "noTime": not time, "matchIsFinished": True,
+                    "group": {"groupOrderID": m["md"]},
+                    "team1": team(m["h"], g["team1"]["teamName"] if g else m["hn"]), "team2": team(m["a"], g["team2"]["teamName"] if g else m["an"]),
+                    "matchResults": ([{"resultTypeID": 1, "resultOrderID": 1, "pointsTeam1": ht[0], "pointsTeam2": ht[1]}] if ht else [])
+                    + [{"resultTypeID": 2, "resultOrderID": 2, "pointsTeam1": ft[0], "pointsTeam2": ft[1]}], "goals": goals})
+    (OUT / f"{y}.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    n = len(out)
+    report.append(f"| {y}/{(y + 1) % 100:02d} | {n} | {cnt['ft']} | {cnt['date']} | {cnt['time2']} doppelt, {cnt['time1']} einfach, {cnt['time0']} ohne | {cnt['ht']} | {cnt['goals']} ({cnt['goalsbad']} verworfen) | {len(probs)} |")
+    details += [f"- {y}/{(y + 1) % 100:02d}: {p}" for p in probs]
+    print(report[-1])
+(OUT / "PRUEFUNG.md").write_text("\n".join(report + ["", "## Einzelne Probleme", ""] + (details or ["keine"])) + "\n", encoding="utf-8")

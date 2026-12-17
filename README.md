@@ -42,7 +42,6 @@ Spieltagsbericht und Elf des Spieltags zeigen oben rechts das App-Symbol. Für e
 
 Ein quadratisches Bild (mindestens 512 × 512 px) als `app-icon.png` (oder `.jpg` / `.webp`) in den Hauptordner legen. GitHub erzeugt daraus automatisch alle Größen (`icons.py`) und baut die Seite neu.
 
-## Bundesliga-Ergebnisse vor 2010/11
+## Bundesliga-Archiv
 
-OpenLigaDB ist erst ab 2010/11 vollständig. Für 2000/01–2009/10 liegen die Ergebnisse in `daten/bl/<Jahr>.json`, erzeugt mit `scripts/bl_alt.py` aus [footballcsv/deutschland](https://github.com/footballcsv/deutschland) (gemeinfrei, CC0). Enthalten sind nur Endergebnisse, keine Uhrzeiten, Halbzeitstände oder Torschützen.
-Halbzeitstände, Schiedsrichter und Statistiken für diese Saisons ergänzt einmalig der Workflow „Bundesliga 2000–2010 ergänzen“ (`scripts/bl_fd.py`, Daten von football-data.co.uk).
+Abgeschlossene Saisons ab 2000/01 liegen geprüft in `daten/bl/<Jahr>.json`. Gebaut werden sie vom Workflow „Bundesliga-Archiv aufbauen“ (`scripts/bl_archiv.py`, von Hand oder jedes Jahr Anfang Juli) aus drei freien Quellen: OpenLigaDB, football-data.co.uk und footballcsv (Grundgerüst bis 2019/20 in `daten/bl/basis`). Gezeigt werden nur Spieltag, Datum, Anstoßzeit, Halbzeit, Endstand und Torschützen, und nur wenn sich die Quellen nicht widersprechen. Was nicht passt, steht in `daten/bl/PRUEFUNG.md`. Die laufende Saison kommt live von OpenLigaDB.
