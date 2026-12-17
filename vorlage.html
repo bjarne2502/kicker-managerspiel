@@ -255,6 +255,16 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .bmr b{font:700 22px "Barlow Condensed",sans-serif;min-width:24px;text-align:right}
 .bmr.win .tn{font-weight:700}
 .bmg{display:block;margin-top:4px;line-height:1.4}
+.bm{cursor:pointer}.bm:hover{background:#fafcfa}
+.bmx{display:block;text-align:right;color:var(--pitch);font-weight:600}
+.bmd{cursor:auto;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px}
+.bmd h4{margin:10px 0 4px;font-size:14px}
+.gl{list-style:none;margin:0;padding:0;font-size:14px}
+.gl li{display:flex;gap:10px;padding:3px 0}.gl li.g2{flex-direction:row-reverse;text-align:right}
+.gl .gm{color:var(--mut);min-width:30px}
+.bmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.plist li.mine{background:var(--mine)}
+@media(max-width:600px){.bmp{grid-template-columns:1fr}}
 #rcv{width:100%;max-width:420px;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
 </style>
 
@@ -819,6 +829,20 @@ const clubKey = t => { const n = (t.shortName || '') + ' ' + (t.teamName || '');
 // Eigene Wappen: Dateien im Ordner wappen/ (Name = Vereinsschlüssel, z. B. wappen/Bayern.svg); sonst Trikot
 const crest = (t, size = 22) => { const k = clubKey(t), f = (D.wappen || {})[k];
   return f ? `<img class="crest" src="wappen/${encodeURI(f)}" width="${size}" height="${size}" alt="">` : shirt(k, '', size); };
+// Details zu einem echten Spiel: Torfolge (OpenLigaDB) und die Spieler beider Vereine im Managerspiel
+function matchDetail(g, m) {
+  if (!g) return '';
+  let a = 0, b = 0;
+  const goals = (g.goals || []).map(x => { const t1 = x.scoreTeam1 > a; a = x.scoreTeam1 ?? a; b = x.scoreTeam2 ?? b;
+    return `<li class="${t1 ? 'g1' : 'g2'}"><span class="gm">${x.matchMinute ?? ''}'</span><b>${a}:${b}</b><span>${esc(x.goalGetterName || '')}${x.isPenalty ? ' (Elfmeter)' : ''}${x.isOwnGoal ? ' (Eigentor)' : ''}</span></li>`; }).join('');
+  const info = [g.location?.locationStadium, g.location?.locationCity].filter(Boolean).join(', ') + (g.numberOfViewers ? ` · ${g.numberOfViewers.toLocaleString('de-DE')} Zuschauer` : '');
+  const ours = m < N ? [g.team1, g.team2].map(tm => { const k = clubKey(tm);
+    const list = P.filter(p => p.club === k && p.own.length).sort((x, y) => y.g[m][2] - x.g[m][2]);
+    return `<div><b class="small" style="color:var(--ink)">${esc(tm.teamName)}</b><ul class="plist">${list.map(p => `<li${mine && p.own.includes(mine) ? ' class="mine"' : ''}><span>${pname(p, 18)} <span class="small" title="${esc(p.own.map(nm).join(', '))}">${p.own.length} Team${p.own.length === 1 ? '' : 's'}</span></span><span>${p.g[m][0] != null ? `<span class="small">Note ${de(p.g[m][0])}${p.g[m][1] ? ` · ${p.g[m][1]} Tor${p.g[m][1] > 1 ? 'e' : ''}` : ''}</span> <b>${sg(p.g[m][2])}</b>` : '<span class="small e">ohne Note</span>'}</span></li>`).join('') || '<li class="e">Kein Spieler im Managerspiel</li>'}</ul></div>`; }).join('')
+    : '<p class="e">Für diesen Spieltag gibt es noch keine Managerspiel-Daten.</p>';
+  return `${info ? `<p class="small">${esc(info)}</p>` : ''}${goals ? `<h4>Torfolge</h4><ol class="gl">${goals}</ol>` : ''}
+    <h4>Spieler im Managerspiel</h4><p class="small">Punkte am ${m + 1}. Spieltag · „Teams“ = wie viele Manager ihn haben</p><div class="bmp">${ours}</div>`;
+}
 let blMd = null;
 function viewBL() {
   const year = S.saison.slice(0, 4);
@@ -830,22 +854,29 @@ function viewBL() {
   </div>`;
   const fail = id => { const el = document.getElementById(id); if (el) el.innerHTML = '<p class="e">Die Bundesliga-Daten konnten gerade nicht geladen werden. Bitte später noch einmal versuchen.</p>'; };
   const time = s => new Date(s).toLocaleString('de-DE', {weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
+  let games = [];
   const drawM = () => olGet(`getmatchdata/bl1/${year}/${blMd}`).then(ms => {
-    const el = document.getElementById('blm'); if (!el) return;
+    const el = document.getElementById('blm'); if (!el) return; games = ms;
     el.innerHTML = ms.map(g => {
       const end = (g.matchResults || []).find(r => r.resultTypeID === 2) || (g.matchResults || []).slice(-1)[0], ht = (g.matchResults || []).find(r => r.resultTypeID === 1);
       const goals = (g.goals || []).map(x => `${x.matchMinute ?? ''}' ${esc(x.goalGetterName || '')}${x.isPenalty ? ' (E)' : ''}${x.isOwnGoal ? ' (ET)' : ''}`).join(' · ');
       const g1 = end ? end.pointsTeam1 : null, g2 = end ? end.pointsTeam2 : null, w = (x, y) => g.matchIsFinished && x > y ? ' win' : '';
       const row = (tm, x, y) => `<div class="bmr${w(x, y)}">${crest(tm, 22)}<span class="tn">${esc(tm.teamName || tm.shortName)}</span><b>${x ?? '–'}</b></div>`;
-      return `<div class="bm"><span class="small bmt">${time(g.matchDateTime)}${ht && g.matchIsFinished ? ` · Halbzeit ${ht.pointsTeam1}:${ht.pointsTeam2}` : ''}</span>
+      return `<div class="bm" data-id="${g.matchID}" role="button" tabindex="0" aria-expanded="false"><span class="small bmt">${time(g.matchDateTime)}${ht && g.matchIsFinished ? ` · Halbzeit ${ht.pointsTeam1}:${ht.pointsTeam2}` : ''}</span>
         ${row(g.team1, g1, g2)}${row(g.team2, g2, g1)}
-        ${goals ? `<span class="small bmg">${goals}</span>` : ''}</div>`; }).join('') || '<p class="e">Keine Spiele gefunden.</p>';
+        ${goals ? `<span class="small bmg">${goals}</span>` : ''}<span class="bmx small">▾ Details</span><div class="bmd" hidden></div></div>`; }).join('') || '<p class="e">Keine Spiele gefunden.</p>';
   }).catch(() => fail('blm'));
   olGet(`getbltable/bl1/${year}`).then(tb => {
     const el = document.getElementById('blt'); if (!el) return;
     el.innerHTML = `<table><thead><tr><th class="l">Pl.</th><th class="l">Verein</th><th>Sp</th><th class="hm">S</th><th class="hm">U</th><th class="hm">N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>
       ${tb.map((r, i) => `<tr><td class="l big">${i + 1}.</td><td class="l"><span class="pn">${crest(r, 22)}<span>${esc(r.teamName || r.shortName)}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table>`;
   }).catch(() => fail('blt'));
+  const blm = document.getElementById('blm');
+  const toggle = box => { const det = box.querySelector('.bmd'), open = det.hidden;
+    if (open) det.innerHTML = matchDetail(games.find(g => g.matchID === +box.dataset.id), blMd - 1);
+    det.hidden = !open; box.setAttribute('aria-expanded', open); box.querySelector('.bmx').textContent = open ? '▴ weniger' : '▾ Details'; };
+  blm.addEventListener('click', e => { const b = e.target.closest('.bm'); if (b && !e.target.closest('.bmd')) toggle(b); });
+  blm.addEventListener('keydown', e => { const b = e.target.closest('.bm'); if (b && e.key === 'Enter') toggle(b); });
   document.getElementById('blmd').addEventListener('change', e => { blMd = +e.target.value; document.getElementById('blm').innerHTML = '<p class="e">Lade …</p>'; drawM(); });
   drawM();
 }
