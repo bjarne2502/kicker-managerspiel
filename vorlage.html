@@ -1038,10 +1038,13 @@ function drawElf(cv, m) {
     x.textAlign = 'right'; x.font = F(700, 34); x.fillText(`${c.n} Spieler`, W - 84, y + 36); x.textAlign = 'left'; });
 }
 
-const APPICON = new Image(); APPICON.src = 'icon-192.png';
+const APPICON = new Image(); APPICON.src = D.bildlogo || 'icon-192.png';
 APPICON.onload = () => { if (location.hash === '#bericht') route(); };
-function drawLogo(x, W) { if (!APPICON.complete || !APPICON.naturalWidth) return;
-  x.save(); x.beginPath(); x.roundRect(W - 60 - 150, 50, 150, 150, 30); x.clip(); x.drawImage(APPICON, W - 60 - 150, 50, 150, 150); x.restore(); }
+function drawLogo(x, W) { const im = APPICON; if (!im.complete || !im.naturalWidth) return;
+  if (!D.bildlogo) { x.save(); x.beginPath(); x.roundRect(W - 60 - 150, 50, 150, 150, 30); x.clip(); x.drawImage(im, W - 60 - 150, 50, 150, 150); x.restore(); return; }
+  const k = Math.min(300 / im.naturalWidth, 170 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;   // eigenes Logo: Seitenverhältnis behalten
+  x.save(); x.beginPath(); x.roundRect(W - 50 - w - 16, 125 - h / 2 - 8, w + 16, h + 16, 14); x.fillStyle = '#fff'; x.fill();
+  x.drawImage(im, W - 50 - w - 8, 125 - h / 2, w, h); x.restore(); }
 function drawReport(cv, r) {
   const W = 1080, n = r.ord.length, RH = 66;
   const showB = r.m < 17 && r.m === SEAS[si].spieltag - 1 && r.ord.some(t => t.budget != null);   // Budget nur in der Hinrunde und nur für den aktuellen Stand

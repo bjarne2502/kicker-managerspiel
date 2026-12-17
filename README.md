@@ -33,3 +33,7 @@ Das aktualisiert `daten/aktuell.json` und `index.html`. Beides committen und pus
 - `daten/` – ausgelesene Daten ohne E-Mail-Adressen
 - `wechsel.py` – ordnet die Winterwechsel aus Achims Bemerkungen („Wechsel zur Winterpause: … für …“) den Spielerzeilen zu
 - `sw.js` – sorgt dafür, dass die App sofort startet und ohne Netz die zuletzt geladene Fassung zeigt. Bei Änderungen an `sw.js` die Versionsnummer in `CACHE` hochzählen.
+
+## Eigenes Logo in den geteilten Bildern
+
+Spieltagsbericht und Elf des Spieltags zeigen oben rechts das App-Symbol. Für ein eigenes Logo eine Datei `bild-logo.png` (oder `.jpg` / `.webp`) in den Hauptordner des Repositorys legen und die Seite neu bauen (`python build.py`). Das Bild wird mit weißem Hintergrund eingesetzt, das Seitenverhältnis bleibt erhalten. Achtung: Alles im Repository ist öffentlich abrufbar.

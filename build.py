@@ -30,6 +30,8 @@ if __name__ == "__main__":
 
     # Eigene Wappen im Ordner wappen/: Dateiname ohne Endung = Vereinsschlüssel (siehe README)
     wappen = {f.stem: f.name for f in sorted((here / "wappen").glob("*")) if f.suffix.lower() in (".svg", ".png", ".webp", ".jpg", ".jpeg")}
+    # Eigenes Logo für die geteilten Bilder: Datei bild-logo.png (oder .jpg/.webp) im Hauptordner, sonst App-Symbol
+    bildlogo = next((f.name for f in sorted(here.glob("bild-logo.*")) if f.suffix.lower() in (".png", ".webp", ".jpg", ".jpeg")), None)
 
     # Angezeigter Managername: Spitznamen durch den echten Namen ersetzen
     NAMEN = {"Hans Albers": "Dirk Probst", "Jackson Irvine": "Dirk Probst"}
@@ -42,7 +44,7 @@ if __name__ == "__main__":
     for season in [current] + archive["seasons"]:
         annotate_season(season)
 
-    data = {"seasons": [current] + archive["seasons"], "ewige": archive["ewige"], "alias": {k: v for k, v in ALIAS.items() if k not in NAMEN}, "familie": FAMILIE, "wappen": wappen,
+    data = {"seasons": [current] + archive["seasons"], "ewige": archive["ewige"], "alias": {k: v for k, v in ALIAS.items() if k not in NAMEN}, "familie": FAMILIE, "wappen": wappen, "bildlogo": bildlogo,
             "gewinne": json.loads((here / "daten" / "gewinne.json").read_text(encoding="utf-8")) if (here / "daten" / "gewinne.json").exists() else {}}
     tpl = (here / "vorlage.html").read_text(encoding="utf-8")
     (here / "index.html").write_text(tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")), encoding="utf-8")
