@@ -37,7 +37,8 @@ header .hs{border-color:rgba(255,255,255,.35)}header .hs button{background:trans
 #side{position:sticky;top:0;max-height:100vh;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:10px 10px 30px}
 .hctl{display:contents}
 .mbtn,.hsum,.scrim{display:none}
-.nowb{order:4;border:0;background:var(--acc);color:#1a1400;font:600 14px Inter,sans-serif;border-radius:999px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.nowb{order:4;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#fff;font:500 14px Inter,sans-serif;border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap;transition:background .15s}
+.nowb:hover{background:rgba(255,255,255,.2)}.nowb .ml{display:none}.nowb b{font:700 17px "Barlow Condensed",sans-serif;color:var(--acc)}.nowb svg{color:var(--acc)}
 .nowb[hidden]{display:none}
 #season{order:1}header .st{order:2}#mdSel{order:3}#lead{order:5}#nameSeg{order:6}header label{order:7}
 nav .grp{font-size:12px;color:var(--mut);margin:14px 10px 4px}
@@ -61,7 +62,7 @@ h2{font-size:30px;font-weight:700}
 h3{font-size:21px;font-weight:700}
 @media (max-width:820px){
 .mbtn{order:0}.hsum{order:1}.nowb{order:2}
-@media(max-width:380px){.nowb .nl{display:none}.nowb{padding:7px 11px;font-size:16px}}
+@media(max-width:380px){.nowb .ml{display:none}}
 .app{grid-template-columns:1fr}
 header{position:sticky;top:0;z-index:50;padding:8px 12px;gap:12px;flex-wrap:nowrap}
 header h1{font-size:23px}
@@ -73,7 +74,7 @@ header h1{font-size:23px}
 .hx:disabled{opacity:.3}
 header h1{white-space:nowrap;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hsum{flex:none}
-@media(max-width:480px){.nowb{padding:7px 10px;font-size:13px}header h1{display:none}.hsum{margin:0 auto}.hsum select{font-size:18px;padding:6px 12px}}
+@media(max-width:480px){.nowb{padding:6px 10px;min-height:40px}.nowb .nl{display:none}.nowb .ml{display:inline}header h1{display:none}.hsum{margin:0 auto}.hsum select{font-size:18px;padding:6px 12px}}
 #side{position:fixed;top:0;left:0;bottom:0;width:min(320px,86vw);max-height:none;z-index:60;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.3);border-right:0}
 body.menu #side{transform:none}
 body.menu .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55}
@@ -122,7 +123,7 @@ svg text{font-family:Inter,sans-serif}
   <button id="menuBtn" class="mbtn" aria-label="Menü öffnen" aria-expanded="false">☰</button>
   <h1 id="title">Managerspiel</h1>
   <span class="hsum"><button class="hx" id="hprev" aria-label="Vorheriger Spieltag">‹</button><select id="hmd" aria-label="Spieltag"></select><button class="hx" id="hnext" aria-label="Nächster Spieltag">›</button></span>
-  <button id="nowBtn" class="nowb" hidden title="Zur laufenden Saison und zum neuesten Spieltag" aria-label="Zum aktuellen Spieltag">↻<span class="nl"> Aktuell</span></button>
+  <button id="nowBtn" class="nowb" hidden title="Zur laufenden Saison und zum neuesten Spieltag"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 5l8 7-8 7z M14 5l8 7-8 7z" fill="currentColor"/></svg><span class="nl">Zum aktuellen</span><b id="nowMd" class="nl"></b><span class="nl"> Spieltag</span><span class="ml">Aktuell</span></button>
   <div id="hctl" class="hctl">
     <select id="season" class="hsel" aria-label="Saison"></select>
     <span class="st">nach dem</span>
@@ -206,7 +207,13 @@ svg text{font-family:Inter,sans-serif}
 </style>
 
 <style>
-.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;text-align:center}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;text-align:center}
+.vs>div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.vsw{display:flex;justify-content:center;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px;padding:8px;background:var(--bg);border-radius:8px}
+.vsel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:10px}
+.vsel select{width:100%}
+.dbars{display:flex;gap:2px;height:120px;background:var(--bg);border-radius:6px;background-image:linear-gradient(var(--line),var(--line));background-size:100% 1px;background-position:0 50%;background-repeat:no-repeat}
+.dbars div{flex:1;position:relative}.dbars i{position:absolute;left:1px;right:1px;border-radius:2px}
 .vs .num{font-size:56px;font-weight:800}
 .vs .a{color:var(--pitch)}.vs .b{color:var(--b)}
 .vs b{display:block;font-size:17px}
@@ -315,7 +322,11 @@ body.sheetopen{overflow:hidden}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
 .tabs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--pitch);border-color:var(--pitch);color:#fff}
+.mrows{list-style:none;margin:6px 0 0;padding:0}
+.mrows li{display:grid;grid-template-columns:2em minmax(0,1fr) auto 4.2em;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}
+.mrows .mn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrows .gw{text-align:right}
 .halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.halves{grid-template-columns:1fr}.vsel{grid-template-columns:1fr}.vsel .e{text-align:center}}
 .mdnav{display:inline-flex;align-items:center;gap:6px}
 .arr{border:1px solid var(--line);background:var(--card);color:var(--pitch);font-size:20px;font-weight:700;width:40px;height:38px;border-radius:8px;cursor:pointer;line-height:1}
 .arr:hover{background:var(--soft)}.arr:disabled{color:var(--line);cursor:default;background:var(--card)}
@@ -479,6 +490,8 @@ mineSel.addEventListener('change', () => { const t = byNo(mineSel.value); ls.set
 function chrome() {
   seasonSel.value = si;
   document.getElementById('nowBtn').hidden = si === 0 && N === SEAS[0].spieltag;
+  document.getElementById('nowMd').textContent = `${SEAS[0].spieltag}.`;
+  document.getElementById('nowBtn').setAttribute('aria-label', `Zum aktuellen Spieltag (${SEAS[0].saison}, ${SEAS[0].spieltag}. Spieltag)`);
   const hmd = document.getElementById('hmd'), short = S.saison.slice(2, 4) + '/' + S.saison.slice(5, 7);
   hmd.innerHTML = Array.from({length: SEAS[si].spieltag}, (_, k) => SEAS[si].spieltag - k).map(m => `<option value="${m}"${m === N ? ' selected' : ''}>${short} · ${m}. Sp.</option>`).join('');
   document.getElementById('hprev').disabled = N <= 1; document.getElementById('hnext').disabled = N >= SEAS[si].spieltag;
@@ -575,7 +588,7 @@ function viewTabelle() {
       ${l ? `<div class="lp"><div><span class="small">Glückspilz</span><b>${esc(names(l.luck))}</b><span class="small u">▲ ${l.mx} Plätze</span></div><div class="bad"><span class="small">Pechvogel</span><b>${esc(names(l.bad))}</b><span class="small d">▼ ${-l.mn} Plätze</span></div></div>` : ''}</div>
     ${G ? (() => { const half = (lbl, a, b, P) => { if (L < a) return `<div><b>${lbl}</b><p class="small e">startet am ${a + 1}. Spieltag</p></div>`;
         const ht = halfTable(a, Math.min(b, N)), done = N >= b;
-        return `<div><b>${lbl}</b> <span class="small">${done ? 'abgeschlossen' : `nach ${Math.min(b, N) - a} von 17 Spieltagen`}</span><ol class="rank5">${ht.filter(x => P[x.r]).map(x => `<li${isMine(x.t) ? ' class="mine"' : ''}><span class="e">${x.r}.</span><span class="w">${esc(nm(x.t))}</span><span class="small">${x.p} Pkt.</span><b class="gw">${euro(P[x.r])}</b></li>`).join('')}</ol></div>`; };
+        return `<div><b>${lbl}</b> <span class="small">· ${done ? 'abgeschlossen' : `nach ${Math.min(b, N) - a} von 17 Spieltagen`}</span><ol class="mrows">${ht.filter(x => P[x.r]).map(x => `<li${isMine(x.t) ? ' class="mine"' : ''}><span class="e">${x.r}.</span><span class="mn">${esc(nm(x.t))}</span><span class="small">${x.p} Pkt.</span><b class="gw">${euro(P[x.r])}</b></li>`).join('')}</ol></div>`; };
       return `<div class="card"><h3>Geldränge</h3><p class="cap">Wer im Moment Preisgeld bekäme. Die Geldränge der Gesamttabelle sind in der Tabelle gold markiert, Hin- und Rückrunde werden extra belohnt. Alle Beträge unter Statistiken → Gewinne.</p><div class="halves">${half('Hinrunde', 0, 17, G.hin)}${half('Rückrunde', 17, 34, G.rueck)}</div></div>`; })() : ''}
     <div class="card"><h3>Spieltagssieger</h3><p class="cap">Höchste Punktzahl je Spieltag</p><div class="mdl">
       ${Array.from({length: N}, (_, k) => N - 1 - k).map(m => { const w = winners(m); return `<div><span class="e">${m + 1}.</span><span class="w" title="${esc(names(w.w))}">${esc(names(w.w))}</span><b>${w.mx}</b></div>`; }).join('')}
@@ -762,7 +775,7 @@ function viewVergleich(mode = 'vs') {
   const fams = Object.entries(fam).filter(([, a]) => a.length > 1).map(([f, a]) => ({f, a, s: sum(a.map(t => t.cum[L])), avg: sum(a.map(t => t.cum[L])) / a.length})).sort((x, y) => y.avg - x.avg);
   const fmx = Math.max(...fams.map(x => x.avg), 1), single = Object.values(fam).filter(a => a.length === 1).length;
   main.innerHTML = mode === 'vs' ? `<div class="stack">
-  <div class="card"><div class="row2"><h3>Direktvergleich</h3><span><select class="sel" id="va">${opts(vsA)}</select> gegen <select class="sel" id="vb">${opts(vsB)}</select></span></div><div id="vsOut" style="margin-top:16px"></div></div>
+  <div class="card"><h3>Direktvergleich</h3><div class="vsel"><select class="sel" id="va">${opts(vsA)}</select><span class="e">gegen</span><select class="sel" id="vb">${opts(vsB)}</select></div><div id="vsOut" style="margin-top:16px"></div></div>
   </div>`
     : mode === 'wif' ? `<div class="stack" style="max-width:900px">
     <div class="card"><div class="row2"><h3>Was wäre, wenn …</h3></div><p class="cap">… ein Spieler in keinem Team gewesen wäre? Wähle einen Spieler und sieh, wie die Tabelle ohne seine Punkte aussähe. Grob gerechnet: Minuspunkte bleiben, wie sie sind.</p>
@@ -780,13 +793,14 @@ function viewVergleich(mode = 'vs') {
     const wa = md.filter(m => a.pts[m] > b.pts[m]).length, wb = md.filter(m => b.pts[m] > a.pts[m]).length;
     const key = p => p.name + '|' + p.club, ka = new Set(a.players.map(key)), kb = new Set(b.players.map(key));
     const both = a.players.filter(p => kb.has(key(p))), oa = a.players.filter(p => !kb.has(key(p))), ob = b.players.filter(p => !ka.has(key(p)));
-    const pl = list => `<ul class="plist">${list.map(p => `<li><span>${pname(p, 18)} <span class="small">${esc(p.club)}</span></span><b>${sum(p.pts)}</b></li>`).join('') || '<li class="e">–</li>'}</ul>`;
+    const pl = list => `<ul class="plist">${list.map(p => `<li><span>${pname(p, 20, esc(p.club))}</span><b>${sum(p.pts)}</b></li>`).join('') || '<li class="e">–</li>'}</ul>`;
     const diffs = md.map(m => a.pts[m] - b.pts[m]), dm = Math.max(1, ...diffs.map(Math.abs));
-    const bars = `<div style="display:flex;gap:4px;align-items:center;height:136px;margin:10px 0">${diffs.map((d, m) => `<div title="${m + 1}. Sp.: ${a.pts[m]} : ${b.pts[m]}" style="flex:1;height:136px;position:relative"><div style="position:absolute;left:0;right:0;${d >= 0 ? `bottom:60px;height:${d / dm * 56}px;background:var(--pitch)` : `top:60px;height:${-d / dm * 56}px;background:var(--b)`};border-radius:2px"></div><span style="position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:10px;color:var(--mut)">${m + 1}</span></div>`).join('')}</div>`;
-    document.getElementById('vsOut').innerHTML = `<div class="vs"><div><span class="num a">${a.cum[L]}</span><b>${esc(nm(a))}</b><span class="small">${esc(nm2(a))} · Platz ${a.rk[L]}</span></div>
-      <div class="small">Spieltage gewonnen<br><span class="big a" style="color:var(--pitch)">${wa}</span> : <span class="big" style="color:var(--b)">${wb}</span><br>${N - wa - wb} unentschieden</div>
-      <div><span class="num b">${b.cum[L]}</span><b>${esc(nm(b))}</b><span class="small">${esc(nm2(b))} · Platz ${b.rk[L]}</span></div></div>
-      <p class="cap" style="margin-top:14px">Punktdifferenz je Spieltag · grün nach oben = ${esc(nm(a))} besser, orange nach unten = ${esc(nm(b))} besser</p>${bars}
+    const bars = `<div class="dbars">${diffs.map((d, m) => `<div title="${m + 1}. Sp.: ${a.pts[m]} : ${b.pts[m]}"><i style="${d >= 0 ? `bottom:50%;height:${(d / dm * 48).toFixed(1)}%;background:var(--pitch)` : `top:50%;height:${(-d / dm * 48).toFixed(1)}%;background:var(--b)`}"></i></div>`).join('')}</div>
+      <div class="pxl">${diffs.map((_, m) => `<span>${m === 0 || (m + 1) % 5 === 0 || m === N - 1 ? m + 1 : ''}</span>`).join('')}</div>`;
+    document.getElementById('vsOut').innerHTML = `<div class="vs"><div><span class="num a">${a.cum[L]}</span><b>${esc(nm(a))}</b><span class="small">${esc(nm2(a))}</span><span class="small">Platz ${a.rk[L]}</span></div>
+      <div><span class="num b">${b.cum[L]}</span><b>${esc(nm(b))}</b><span class="small">${esc(nm2(b))}</span><span class="small">Platz ${b.rk[L]}</span></div></div>
+      <div class="vsw"><span class="small">Spieltage gewonnen</span><span class="big" style="color:var(--pitch)">${wa}</span><span class="e">:</span><span class="big" style="color:var(--b)">${wb}</span><span class="small">${N - wa - wb} unentschieden</span></div>
+      <h4 style="margin:16px 0 4px">Wer war an welchem Spieltag besser?</h4><div class="zleg" style="margin:0 0 6px"><span><i style="background:var(--pitch)"></i>${esc(nm(a))}</span><span><i style="background:var(--b)"></i>${esc(nm(b))}</span></div>${bars}
       <div class="three"><div><b>Nur ${esc(nm(a))}</b> <span class="small">(${sum(oa.map(p => sum(p.pts)))} Pkt.)</span>${pl(oa)}</div><div><b>Gemeinsame Spieler</b> <span class="small">(${both.length})</span>${pl(both)}</div><div><b>Nur ${esc(nm(b))}</b> <span class="small">(${sum(ob.map(p => sum(p.pts)))} Pkt.)</span>${pl(ob)}</div></div>`;
   };
   if (mode === 'vs') {
