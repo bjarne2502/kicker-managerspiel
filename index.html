@@ -75,6 +75,9 @@ header h1{font-size:23px}
 .hx:disabled{opacity:.3}
 header h1{white-space:nowrap;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hsum{flex:none}
+/* Aktuell-Knopf hält seinen Platz frei, damit Pfeile und Spieltag beim Blättern nicht springen */
+.nowb[hidden]{display:inline-flex;visibility:hidden}
+.hsum select{font-variant-numeric:tabular-nums}
 @media(max-width:480px){.nowb{padding:6px 10px;min-height:40px}.nowb .nl{display:none}.nowb .ml{display:inline}header h1{display:none}.hsum{margin:0 auto}.hsum select{font-size:18px;padding:6px 12px}}
 #side{position:fixed;top:0;left:0;bottom:0;width:min(320px,86vw);max-height:none;z-index:60;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.3);border-right:0}
 body.menu #side{transform:none}
@@ -294,7 +297,7 @@ main.team{max-width:1740px}  /* gerade breit genug für 34 Spieltage */
 .bmp1{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);align-items:center;gap:8px;padding:4px 0}
 .bmp1 .tn{font:600 18px "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bmp1 .tn.h{text-align:right}
-.bmp1 .tn.win{font-weight:800}
+.bmp1 .tn.win{font-weight:800;display:block}
 .sc{background:var(--ink);color:#fff;border-radius:6px;padding:3px 10px;font:700 20px "Barlow Condensed",sans-serif;min-width:58px;text-align:center}
 .sc.open{background:var(--soft);color:var(--ink)}
 :root{--zcl:#8ba6d6;--zel:#e8b98a;--zecl:#9fcfb0;--zrel:#ecdc9a;--zab:#e3a5a7}
