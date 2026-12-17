@@ -20,7 +20,11 @@ def make_icons(here: pathlib.Path):
             r = im.resize((px, px), Image.LANCZOS); out.paste(r, (0, 0), r)
             out.save(here / name)
         # „maskable“: Android schneidet den Rand ab, daher Bild auf 80 % verkleinert in die Mitte
-        out = Image.new("RGB", (512, 512), bg); r = im.resize((410, 410), Image.LANCZOS); out.paste(r, (51, 51), r)
+        corner = im.getpixel((2, 2))[3] > 200
+        if corner:   # Bild füllt das ganze Quadrat: so übernehmen, Android schneidet nur den Rand ab
+            out = Image.new("RGB", (512, 512), bg); r = im.resize((512, 512), Image.LANCZOS); out.paste(r, (0, 0), r)
+        else:
+            out = Image.new("RGB", (512, 512), bg); r = im.resize((410, 410), Image.LANCZOS); out.paste(r, (51, 51), r)
         out.save(here / "icon-maskable-512.png")
     h = hashlib.sha1(b"".join(f.read_bytes() for f in files if f.exists())).hexdigest()[:8]
     # Manifest mit Versionskennung, sonst behalten Handys das alte Symbol
