@@ -29,8 +29,8 @@ header h1{font-size:30px;font-weight:800}
 #hlogo{flex:none;height:46px;width:auto;border-radius:8px;background:#fff;padding:3px;margin-right:-8px}
 @media(max-width:820px){#hlogo{display:none}}
 @media(min-width:821px){header{flex-wrap:nowrap;gap:16px}header .lead{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header label{flex:none}header h1{flex:none}header .hsel{flex:none}header .st{white-space:nowrap;flex:none}}
-@media(min-width:821px) and (max-width:1000px){header .st,header .mylbl span{display:none}header{gap:12px}header h1{font-size:24px}#hlogo{height:38px}header label select{max-width:140px}}
-@media(min-width:821px) and (max-width:1180px){header .lead{display:none}header label select{max-width:170px}}
+
+
 header .st{opacity:.85;font-size:14px}
 header .lead{margin-left:auto;background:var(--acc);color:#1a1400;border-radius:8px;padding:6px 12px;font-size:14px;font-weight:600}
 header label{font-size:13px;display:flex;align-items:center;gap:8px}
@@ -46,7 +46,8 @@ header .hs{border-color:rgba(255,255,255,.35)}header .hs button{background:trans
 .nowb{order:4;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#fff;font:500 14px Inter,sans-serif;border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap;transition:background .15s}
 .nowb:hover{background:rgba(255,255,255,.2)}.nowb .ml{display:none}.nowb b{font:700 17px "Barlow Condensed",sans-serif;color:var(--acc)}.nowb svg{color:var(--acc)}
 .nowb[hidden]{display:none}
-#season{order:1}header .st{order:2}#mdSel{order:3}#lead{order:5}header label{order:7}
+#season{order:1}header .st{order:2}#mdSel,.dx{order:3}#lead{display:none}header label{order:7;margin-left:auto}
+.dx{border:0;background:none;color:#fff;font-size:30px;line-height:1;width:30px;height:40px;cursor:pointer;padding:0;flex:none}.dx:disabled{opacity:.3;cursor:default}#mslot .dx{display:none}
 nav .grp{font-size:12px;color:var(--mut);margin:14px 10px 4px}
 nav button{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;text-align:left;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:14px;min-height:32px}
 nav button:hover{background:var(--soft)}
@@ -156,14 +157,14 @@ tr.champ td{background:#fff6d6}
 <body>
 <header>
   <button id="menuBtn" class="mbtn" aria-label="Menü öffnen" aria-expanded="false">☰</button>
-  <img id="hlogo" alt="" src="__HLOGO__"><h1 id="title">Managerspiel</h1>
+  <img id="hlogo" alt="" src="__HLOGO__"><h1 id="title">Achims Kicker-Managerspiel</h1>
   <span class="hsum"><button class="hx" id="hprev" aria-label="Vorheriger Spieltag">‹</button><select id="hmd" aria-label="Spieltag"></select><button class="hx" id="hnext" aria-label="Nächster Spieltag">›</button></span>
   <button id="nowBtn" class="nowb" hidden title="Zur laufenden Saison und zum neuesten Spieltag"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 5l8 7-8 7z M14 5l8 7-8 7z" fill="currentColor"/></svg><span class="nl">Zum aktuellen</span><b id="nowMd" class="nl"></b><span class="nl"> Spieltag</span><span class="ml">Aktuell</span></button>
   <div id="hctl" class="hctl">
     <span class="cap2 c1">Saison</span><span class="cap2 c2">Spieltag</span>
     <select id="season" class="hsel" aria-label="Saison"></select>
     <span class="st">nach dem</span>
-    <select id="mdSel" class="hsel" aria-label="Spieltag"></select>
+    <button class="hx dx" id="dprev" aria-label="Vorheriger Spieltag">‹</button><select id="mdSel" class="hsel" aria-label="Spieltag"></select><button class="hx dx" id="dnext" aria-label="Nächster Spieltag">›</button>
     <span class="lead" id="lead"></span>
     <label class="mylbl"><span>Mein Team</span> <select id="mine"></select></label>
   </div>
@@ -384,6 +385,11 @@ body.sheetopen{overflow:hidden}
 .plist li.mine{background:var(--mine)}
 @media(max-width:600px){.bmp{grid-template-columns:1fr}}
 #rcv{width:100%;max-width:420px;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
+@media(min-width:821px){.nowb{flex:none}}
+@media(min-width:821px) and (max-width:1640px){header .st{display:none}.nowb .nl{display:none}.nowb .ml{display:inline}}
+@media(min-width:821px) and (max-width:1420px){header h1{font-size:24px}header .mylbl span{display:none}header label select{max-width:160px}header{gap:12px}}
+@media(min-width:821px) and (max-width:1220px){header h1{display:none}#hlogo{height:40px}}
+@media(min-width:821px) and (max-width:900px){header label select{max-width:130px}}
 </style>
 
 <script type="application/json" id="daten">__DATA__</script>
@@ -525,6 +531,8 @@ const curMd = () => isBL() ? blMd : N, maxMd = () => isBL() ? 34 : SEAS[si].spie
 document.getElementById('hmd').addEventListener('change', e => goMd(+e.target.value));
 document.getElementById('hprev').addEventListener('click', () => goMd(curMd() - 1));
 document.getElementById('hnext').addEventListener('click', () => goMd(curMd() + 1));
+document.getElementById('dprev').addEventListener('click', () => goMd(curMd() - 1));
+document.getElementById('dnext').addEventListener('click', () => goMd(curMd() + 1));
 function buildMine() {
   mineSel.innerHTML = '<option value="">– keins –</option>' + [...T].sort((a, b) => nm(a).localeCompare(nm(b), 'de')).map(t => `<option value="${t.no}">${esc(nm(t))}</option>`).join('');
   mineSel.value = mine ? mine.no : '';
@@ -538,7 +546,8 @@ function chrome() {
   const hmd = document.getElementById('hmd'), short = S.saison.slice(2, 4) + '/' + S.saison.slice(5, 7);
   const cm = curMd(), mm = maxMd();
   hmd.innerHTML = Array.from({length: mm}, (_, k) => mm - k).map(m => `<option value="${m}"${m === cm ? ' selected' : ''}>${short} · ${m}. Sp.</option>`).join('');
-  document.getElementById('hprev').disabled = cm <= 1; document.getElementById('hnext').disabled = cm >= mm;
+  document.getElementById('hprev').disabled = document.getElementById('dprev').disabled = cm <= 1;
+  document.getElementById('hnext').disabled = document.getElementById('dnext').disabled = cm >= mm;
   const full = SEAS[si].spieltag, done = si > 0 && N === full;
   mdSel.innerHTML = Array.from({length: mm}, (_, k) => mm - k).map(m => `<option value="${m}"${m === cm ? ' selected' : ''}>${m}. Spieltag${si > 0 && m === full && !isBL() ? ' (Endstand)' : ''}</option>`).join('');
   const gap = order[0].cum[L] - order[1].cum[L];
