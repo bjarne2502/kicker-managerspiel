@@ -772,7 +772,7 @@ function viewElf() {
   const pct = I ? order.map(t => ({t, p: t.cum[L] / I.pts * 100})) : [];
   main.innerHTML = `<div class="stack"><div class="cols">
     <div class="card"><div class="row2"><h3>Elf des ${elfMd + 1}. Spieltags</h3><button class="btn wab" id="elfShr">${SHARE_ICON}<span>Bild teilen</span></button></div>
-      <p class="cap">Der beste Torhüter und die zehn besten Feldspieler des Spieltags. Gelb umrandet: Spieler aus deinem Team.</p><div id="elf"></div><div id="elfT" style="margin-top:14px"></div></div>
+      <p class="cap">Der beste Torhüter und die zehn besten Feldspieler des Spieltags – aus den ${P.length} Spielern, die in mindestens einem Team unserer Liga stehen. Gelb umrandet: Spieler aus deinem Team.</p><div id="elf"></div><div id="elfT" style="margin-top:14px"></div></div>
     <div class="card"><h3>Ideal-Elf der Saison</h3>
       <p class="cap">Das beste Team, das man im Nachhinein hätte kaufen können: 1 Torhüter und 10 Feldspieler für höchstens ${de(S.budget, 0)} Mio €, nur ein Spieler pro Verein.</p>
       ${I ? `<div class="kpis" style="margin:0 0 12px"><div class="kpi"><small>Punkte</small><span class="num">${I.pts}</span></div><div class="kpi"><small>Kaderwert</small><span class="num">${de(I.tw.price + sum(I.fs.map(p => p.price)))}</span> <span class="small">Mio €</span></div></div>
@@ -999,7 +999,7 @@ function drawElf(cv, m) {
   const e = elf(m), all = [...e.tw, ...e.fs], W = 1080, SC = 2;
   const cnt = T.map(t => ({t, n: all.filter(p => p.own.includes(t)).length})).filter(x => x.n).sort((a, b) => b.n - a.n || a.t.rk[m] - b.t.rk[m]);
   const top = cnt.filter(x => x.n >= (cnt[2]?.n ?? 0)).slice(0, 5);
-  const rows = [e.fs.slice(0, 3), e.fs.slice(3, 7), e.fs.slice(7, 10), e.tw], RH = 270, yP = 300, pH = rows.length * RH + 40, yB = yP + pH + 70;
+  const rows = [e.fs.slice(0, 3), e.fs.slice(3, 7), e.fs.slice(7, 10), e.tw], RH = 270, yP = 320, pH = rows.length * RH + 40, yB = yP + pH + 70;
   const H = yB + 60 + top.length * 50 + 50;
   cv.width = W * SC; cv.height = H * SC; const x = cv.getContext('2d'); x.scale(SC, SC);
   const F = (w, s) => `${w} ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`, I = (w, s) => `${w} ${s}px Inter, Arial, sans-serif`;
@@ -1008,6 +1008,7 @@ function drawElf(cv, m) {
   for (let i = 0; i < W; i += 140) { x.fillStyle = '#0e5a36'; x.fillRect(i, 0, 70, 250); x.fillStyle = '#0b4a2c'; x.fillRect(i + 70, 0, 70, 250); }
   x.fillStyle = '#fff'; x.font = I(500, 34); x.fillText(`Managerspiel ${S.saison}`, 60, 90);
   x.font = F(800, 100); x.fillText(`Elf des ${m + 1}. Spieltags`, 60, 205);
+  x.fillStyle = '#5b6b62'; x.font = I(500, 24); x.fillText(`Die Besten aus den ${P.length} Spielern, die in unseren Teams stehen`, 60, 288);
   // Spielfeld
   x.save(); x.beginPath(); x.roundRect(40, yP, W - 80, pH, 22); x.clip();
   for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#13693f' : '#177a4a'; x.fillRect(40, yP + i * pH / 8, W - 80, pH / 8 + 1); }
