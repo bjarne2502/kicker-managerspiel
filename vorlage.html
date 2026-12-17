@@ -978,7 +978,8 @@ function drawReport(cv, r) {
   const facts = [r.l && ['Glückspilz', `${names(r.l.luck)}  ▲${r.l.mx}`, '#127a45'], r.l && ['Pechvogel', `${names(r.l.bad)}  ▼${-r.l.mn}`, '#c0262d'],
     r.star && ['Spieler des Spieltags', `${r.star.name} (${r.star.club}) · ${r.star.g[r.m][2]} Pkt.`, '#14201a']].filter(Boolean);
   const yWin = 290, yFacts = yWin + winH + 40, yTab = yFacts + facts.length * 54 + 50, H = yTab + 60 + n * RH + 60;
-  cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  const SC = 2;   // doppelte Auflösung (2160 px breit), damit das Bild in WhatsApp scharf bleibt
+  cv.width = W * SC; cv.height = H * SC; const x = cv.getContext('2d'); x.scale(SC, SC);
   const fit = (t, max) => { t = String(t); if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
   x.fillStyle = '#f4f6f3'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < W; i += 140) { x.fillStyle = '#0e5a36'; x.fillRect(i, 0, 70, 250); x.fillStyle = '#0b4a2c'; x.fillRect(i + 70, 0, 70, 250); }
