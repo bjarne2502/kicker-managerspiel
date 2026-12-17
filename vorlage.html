@@ -1154,7 +1154,7 @@ const OL = {};
 const olGet = path => OL[path] ??= fetch('https://api.openligadb.de/' + path).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { delete OL[path]; throw e; });
 const clubKey = t => { const n = (t.shortName || '') + ' ' + (t.teamName || ''); return Object.keys(CLUB).find(k => n.includes(k)) || (/Gladbach/.test(n) ? 'Gladbach' : /Hamburger/.test(n) ? 'HSV' : /St\. Pauli/.test(n) ? 'Pauli' : /Union/.test(n) ? 'Union' : ''); };
 // Eigene Wappen: Dateien im Ordner wappen/ (Name = Vereinsschlüssel, z. B. wappen/Bayern.svg); sonst Trikot
-const crest = (t, size = 22) => { const k = clubKey(t), f = (D.wappen || {})[k];
+const crest = (t, size = 22) => { const k = clubKey(t), W = D.wappen || {}, f = W[k] || W[{Werder: 'Bremen', Bremen: 'Werder'}[k]];   // Werder und Bremen sind derselbe Verein
   return f ? `<img class="crest" src="wappen/${encodeURI(f)}" width="${size}" height="${size}" alt="">` : shirt(k, '', size); };
 // Details zu einem echten Spiel: Torfolge (OpenLigaDB) und die Spieler beider Vereine im Managerspiel
 function matchDetail(g, m) {
