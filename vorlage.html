@@ -83,6 +83,7 @@ h2{font-size:26px}.thead h2{font-size:30px}.kpis{margin-left:0}.kpi .num{font-si
 .pc{padding:6px 3px}.pc .num{font-size:20px}.pc b{font-size:12px}.pc span{font-size:10px}.pc .shirt{width:28px;height:28px}
 .vs .num{font-size:40px}
 .bars .r{grid-template-columns:minmax(0,120px) minmax(0,1fr) auto}
+.halves{grid-template-columns:1fr}
 .hero h2{font-size:30px}.tps{gap:6px}.tp{padding:8px}.tp .num{font-size:26px}.tp b{font-size:13px}
 }
 
@@ -505,7 +506,7 @@ let cleanup = [];
 function viewTabelle() {
   const G = prizes(), PAY = G ? payout(T.map(t => ({t, p: t.cum[L]})), G.gesamt) : null, cw = winners(L), l = lp(L), hasB = N === SEAS[si].spieltag && T.some(t => t.budget != null);
   main.innerHTML = `<div class="tgrid">
-  <div class="card"><h3>Tabelle</h3><p class="cap">Zeile anklicken öffnet das Team · Form = Punkte der letzten 5 Spieltage</p>
+  <div class="card"><h3>Tabelle</h3><p class="cap">Tippe auf ein Team für seine Aufstellung. Form: Punkte der letzten fünf Spieltage.</p>
     <div class="scroll"><table id="tab"><thead><tr><th class="l">Pl.</th><th class="l"></th><th class="l">Team</th><th>${N}. Sp.</th><th class="hm">Form</th><th>Gesamt</th>${G ? '<th>Gewinn</th>' : ''}${hasB ? '<th class="hm">Budget</th>' : ''}</tr></thead><tbody>
     ${order.map(t => { const d = N > 1 ? t.rk[L - 1] - t.rk[L] : 0;
       const pr = G ? PAY.get(t) : 0;
@@ -517,10 +518,10 @@ function viewTabelle() {
       <p class="cap" id="vcap"></p><svg id="ch" data-h="360" style="width:100%;display:block"></svg></div>
     <div class="card"><h3>${N}. Spieltag</h3><div class="win" style="margin:10px 0 14px"><span class="num">${cw.mx}</span><div><span class="small">${cw.w.length > 1 ? 'Spieltagssieger (geteilt)' : 'Spieltagssieger'}</span><br><b>${esc(names(cw.w))}</b></div></div>
       ${l ? `<div class="lp"><div><span class="small">Glückspilz</span><b>${esc(names(l.luck))}</b><span class="small u">▲ ${l.mx} Plätze</span></div><div class="bad"><span class="small">Pechvogel</span><b>${esc(names(l.bad))}</b><span class="small d">▼ ${-l.mn} Plätze</span></div></div>` : ''}</div>
-    ${G ? (() => { const half = (lbl, a, b, P) => { if (L < a) return `<div><b>${lbl}</b><p class="small e">beginnt mit dem ${a + 1}. Spieltag</p></div>`;
+    ${G ? (() => { const half = (lbl, a, b, P) => { if (L < a) return `<div><b>${lbl}</b><p class="small e">startet am ${a + 1}. Spieltag</p></div>`;
         const ht = halfTable(a, Math.min(b, N)), done = N >= b;
-        return `<div><b>${lbl}</b> <span class="small">${done ? 'abgeschlossen' : `läuft · nach ${Math.min(b, N) - a} Sp.`}</span><ol class="rank5">${ht.filter(x => P[x.r]).map(x => `<li${isMine(x.t) ? ' class="mine"' : ''}><span class="e">${x.r}.</span><span class="w">${esc(nm(x.t))}</span><span class="small">${x.p} Pkt.</span><b class="gw">${euro(P[x.r])}</b></li>`).join('')}</ol></div>`; };
-      return `<div class="card"><h3>Geldränge</h3><p class="cap">Laut Gewinnverteilung ${esc(S.saison)}: Endtabelle ${Object.keys(G.gesamt).length} Plätze (in der Tabelle markiert), dazu Hin- und Rückrunde</p><div class="halves">${half('Hinrunde', 0, 17, G.hin)}${half('Rückrunde', 17, 34, G.rueck)}</div></div>`; })() : ''}
+        return `<div><b>${lbl}</b> <span class="small">${done ? 'abgeschlossen' : `nach ${Math.min(b, N) - a} von 17 Spieltagen`}</span><ol class="rank5">${ht.filter(x => P[x.r]).map(x => `<li${isMine(x.t) ? ' class="mine"' : ''}><span class="e">${x.r}.</span><span class="w">${esc(nm(x.t))}</span><span class="small">${x.p} Pkt.</span><b class="gw">${euro(P[x.r])}</b></li>`).join('')}</ol></div>`; };
+      return `<div class="card"><h3>Geldränge</h3><p class="cap">Wer im Moment Preisgeld bekäme. Die Geldränge der Gesamttabelle sind in der Tabelle mit Betrag markiert, Hin- und Rückrunde werden extra belohnt.</p><div class="halves">${half('Hinrunde', 0, 17, G.hin)}${half('Rückrunde', 17, 34, G.rueck)}</div></div>`; })() : ''}
     <div class="card"><h3>Spieltagssieger</h3><p class="cap">Höchste Punktzahl je Spieltag</p><div class="mdl">
       ${Array.from({length: N}, (_, k) => N - 1 - k).map(m => { const w = winners(m); return `<div><span class="e">${m + 1}.</span><span class="w" title="${esc(names(w.w))}">${esc(names(w.w))}</span><b>${w.mx}</b></div>`; }).join('')}
     </div></div>
@@ -528,7 +529,7 @@ function viewTabelle() {
   let sel = mine || order[0];
   const svg = document.getElementById('ch'), cap = document.getElementById('vcap');
   const getView = segView(document.getElementById('vc'), () => draw());
-  const draw = () => { chart(svg, sel, getView()); cap.textContent = `${nm(sel)} hervorgehoben · Zeile überfahren für andere Teams${mine ? ' · gelb: Mein Team' : ''}`; };
+  const draw = () => { chart(svg, sel, getView()); cap.textContent = `Grün: ${nm(sel)}${mine && mine !== sel ? ' · Orange: dein Team' : ''}${matchMedia('(hover: hover)').matches ? ' · Fahre über die Tabelle, um andere Teams zu sehen.' : ''}`; };
   const tb = document.querySelector('#tab tbody');
   tb.addEventListener('mouseover', e => { const r = e.target.closest('tr.row'); if (r && byNo(r.dataset.no) !== sel) { sel = byNo(r.dataset.no); tb.querySelectorAll('.hl').forEach(x => x.classList.remove('hl')); r.classList.add('hl'); draw(); } });
   tb.addEventListener('click', e => { const r = e.target.closest('tr.row'); if (r) location.hash = 'team-' + r.dataset.no; });
@@ -541,7 +542,7 @@ function viewTeam(no) {
   if (!t) return viewTabelle();
   const top = Math.max(...t.pts), bi = t.pts.indexOf(top);
   const md = Array.from({length: N}, (_, m) => m), W1 = 34, W2 = 150;
-  main.innerHTML = `<div class="thead"><div><span class="small">Tab ${t.no}${isMine(t) ? ' · <span style="color:var(--mineInk)">★ Mein Team</span>' : ''}</span><h2>${esc(nm(t))}</h2><span class="e">${esc(nm2(t))}</span></div>
+  main.innerHTML = `<div class="thead"><div><span class="small">${esc(S.saison)}${isMine(t) ? ' · <span style="color:var(--mineInk)">★ Dein Team</span>' : ''}</span><h2>${esc(nm(t))}</h2><span class="e">${esc(nm2(t))}</span></div>
     <div class="kpis">
       <div class="kpi"><small>Platz</small><span class="num">${t.rk[L]}.</span></div>
       <div class="kpi"><small>Gesamt</small><span class="num">${t.cum[L]}</span></div>
@@ -549,7 +550,7 @@ function viewTeam(no) {
       <div class="kpi"><small>Bester Spieltag</small><span class="num">${top}</span> <span class="small">(${bi + 1}.)</span></div>
       ${t.budget != null && N === SEAS[si].spieltag ? `<div class="kpi"><small>Restbudget</small><span class="num">${de(t.budget, 2)}</span> <span class="small">Mio €</span></div>` : ''}
     </div></div>
-  <div class="card"><h3>Aufstellung</h3><p class="cap">Punkte je Spieltag · schraffiert = nicht eingesetzt</p>
+  <div class="card"><h3>Aufstellung</h3><p class="cap">Punkte pro Spieltag. Grau gestreift: Spieler hat nicht gespielt.</p>
   <div class="scroll"><table class="mx"><thead><tr><th class="l stk" style="left:0">Pos.</th><th class="l stk" style="left:${W1}px">Spieler</th><th class="l">Verein</th><th>Preis</th>${md.map(m => `<th style="text-align:center">${m + 1}</th>`).join('')}<th>Summe</th></tr></thead><tbody>
   ${t.players.map(p => `<tr><td class="l stk small" style="left:0;width:${W1}px">${pos(p.pos)}</td><td class="l stk" style="left:${W1}px;min-width:${W2}px">${pname(p)}</td><td class="l small">${esc(p.club)}</td><td class="small">${de(p.price)}</td>
     ${md.map(m => p.on[m] || p.pts[m] ? `<td class="c" style="${heat(p.pts[m])}">${p.pts[m]}</td>` : `<td class="c off"></td>`).join('')}<td class="big">${sum(p.pts)}</td></tr>`).join('')}
@@ -567,7 +568,7 @@ function viewTeam(no) {
 }
 
 /* ---------- Spieler ---------- */
-const cols = [['name', 'Spieler', 'l'], ['club', 'Verein', 'l'], ['pos', 'Pos.', 'l'], ['price', 'Preis'], ['eins', 'Noten'], ['avg', 'Ø Note'],
+const cols = [['name', 'Spieler', 'l'], ['club', 'Verein', 'l'], ['pos', 'Pos.', 'l'], ['price', 'Preis'], ['eins', 'Einsätze'], ['avg', 'Ø Note'],
   ['tore', 'Tore'], ['pts', 'Punkte'], ['ppm', 'Pkt./Mio'], ['ownN', 'In Teams'], ['last', `${N}. Sp.`]];
 let pst = {k: 'pts', dir: -1, q: '', pos: 'Alle'};
 const li5 = (arr, val) => `<ol class="rank5">${arr.map((p, i) => `<li><span class="e">${i + 1}.</span><span class="w">${pname(p, 22, `${esc(p.club)} · ${de(p.price)} Mio · in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}`)}</span>${val(p)}</li>`).join('')}</ol>`;
@@ -577,11 +578,11 @@ function viewSpieler() {
   const flop = owned.slice().sort((a, b) => a.pts - b.pts || b.own.length - a.own.length).slice(0, 5);
   const dmg = owned.slice().sort((a, b) => a.pts * a.own.length - b.pts * b.own.length).slice(0, 5);
   main.innerHTML = `<div class="stack"><div class="three">
-    <div class="card"><h3>Bester Kauf</h3><p class="cap">Meiste Punkte pro Mio € (mind. 3 Noten)</p>${li5(buy, p => `<b class="big u">${de(p.ppm)}</b>`)}</div>
-    <div class="card"><h3>Größter Flop</h3><p class="cap">Wenigste Punkte der Saison</p>${li5(flop, p => `<b class="big d">${p.pts}</b>`)}</div>
-    <div class="card"><h3>Teuerster Irrtum</h3><p class="cap">Minuspunkte × Zahl der Teams, die ihn haben</p>${li5(dmg, p => `<b class="big d">${p.pts * p.own.length}</b>`)}</div>
+    <div class="card"><h3>Bester Kauf</h3><p class="cap">Meiste Punkte pro Million Kaufpreis (mindestens 3 Einsätze)</p>${li5(buy, p => `<b class="big u">${de(p.ppm)}</b>`)}</div>
+    <div class="card"><h3>Größter Flop</h3><p class="cap">Wenigste Punkte in dieser Saison</p>${li5(flop, p => `<b class="big d">${p.pts}</b>`)}</div>
+    <div class="card"><h3>Teuerster Irrtum</h3><p class="cap">Hat am meisten Teams Punkte gekostet: seine Punkte mal die Zahl der Teams, die ihn haben</p>${li5(dmg, p => `<b class="big d">${p.pts * p.own.length}</b>`)}</div>
   </div>
-  <div class="card"><h3>Alle Spieler</h3><p class="cap">${P.length} Spieler aus dem Tab „Spieler“ · Spaltenkopf anklicken zum Sortieren · „In Teams“ überfahren zeigt die Teams</p>
+  <div class="card"><h3>Alle Spieler</h3><p class="cap">Alle ${P.length} Spieler, die in dieser Saison in mindestens einem Team stehen. Tippe auf eine Spaltenüberschrift zum Sortieren.</p>
   <div class="tools"><input id="q" type="search" placeholder="Spieler oder Verein suchen" value="${esc(pst.q)}">
   <div class="seg" id="pseg">${['Alle', 'Torhüter', 'Feldspieler'].map(v => `<button data-p="${v}" aria-pressed="${v === pst.pos}">${v}</button>`).join('')}</div></div>
   <div class="scroll"><table id="ptab"><thead><tr>${cols.map(c => `<th class="${c[2] || ''}" data-k="${c[0]}">${c[1]}</th>`).join('')}</tr></thead><tbody></tbody></table></div></div></div>`;
@@ -637,7 +638,7 @@ function viewRekorde() {
     ${rec('Stärkster Spieltag der Liga', de(ba.mx), 'Ø Punkte aller Teams', mds(ba.w))}
     ${rec('Schwächster Spieltag der Liga', de(-wa.mx), 'Ø Punkte aller Teams', mds(wa.w))}
   </div>
-  <div class="card"><h3>Glückspilz und Pechvogel</h3><p class="cap">Größter Sprung nach oben und tiefster Absturz in der Gesamttabelle je Spieltag</p>
+  <div class="card"><h3>Glückspilz und Pechvogel</h3><p class="cap">Wer an welchem Spieltag in der Tabelle am weitesten nach oben geklettert bzw. abgerutscht ist</p>
   <div class="scroll"><table><thead><tr><th class="l">Sp.</th><th class="l">Glückspilz</th><th></th><th class="l">Pechvogel</th><th></th></tr></thead><tbody>
   ${Array.from({length: N - 1}, (_, k) => N - 1 - k).map(m => { const l = lp(m); return `<tr><td class="l e">${m + 1}.</td><td class="l">${esc(names(l.luck))}</td><td class="u">▲${l.mx}</td><td class="l">${esc(names(l.bad))}</td><td class="d">▼${-l.mn}</td></tr>`; }).join('')}
   </tbody></table></div></div></div>`;
@@ -681,13 +682,13 @@ function viewElf() {
   const pct = I ? order.map(t => ({t, p: t.cum[L] / I.pts * 100})) : [];
   main.innerHTML = `<div class="stack"><div class="cols">
     <div class="card"><div class="row2"><h3>Elf des Spieltags</h3><select class="sel" id="emd">${mdOpts(elfMd)}</select></div>
-      <p class="cap">Bester Torhüter und die 10 besten Feldspieler · gelber Rahmen: in Meinem Team</p><div id="elf"></div><div id="elfT" style="margin-top:14px"></div></div>
+      <p class="cap">Der beste Torhüter und die zehn besten Feldspieler des Spieltags. Gelb umrandet: Spieler aus deinem Team.</p><div id="elf"></div><div id="elfT" style="margin-top:14px"></div></div>
     <div class="card"><h3>Ideal-Elf der Saison</h3>
-      <p class="cap">Die punktbeste Aufstellung im Nachhinein: 1 Torhüter + 10 Feldspieler für zusammen höchstens ${de(S.budget, 0)} Mio €, höchstens ein Spieler pro Verein, aus allen Spielern im Tab „Spieler“</p>
+      <p class="cap">Das beste Team, das man im Nachhinein hätte kaufen können: 1 Torhüter und 10 Feldspieler für höchstens ${de(S.budget, 0)} Mio €, nur ein Spieler pro Verein.</p>
       ${I ? `<div class="kpis" style="margin:0 0 12px"><div class="kpi"><small>Punkte</small><span class="num">${I.pts}</span></div><div class="kpi"><small>Kaderwert</small><span class="num">${de(I.tw.price + sum(I.fs.map(p => p.price)))}</span> <span class="small">Mio €</span></div></div>
       ${formation([I.tw], I.fs, p => p.pts, p => de(p.price) + ' Mio')}` : '<p>Keine gültige Aufstellung gefunden.</p>'}</div>
   </div>
-  ${I ? `<div class="card"><h3>Wie nah dran ist jedes Team?</h3><p class="cap">Gesamtpunkte in Prozent der Ideal-Elf (${I.pts} Punkte)</p><div class="bars">
+  ${I ? `<div class="card"><h3>Wie nah dran ist jedes Team?</h3><p class="cap">So viel Prozent der ${I.pts} Punkte der Ideal-Elf hat jedes Team geholt</p><div class="bars">
     ${pct.map(x => `<div class="r${isMine(x.t) ? ' mine' : ''}"><span class="t" title="${esc(nm(x.t))}">${x.t.rk[L]}. ${esc(nm(x.t))}</span><span><i style="width:${Math.max(0, Math.min(100, x.p)).toFixed(1)}%"></i></span><b>${de(x.p, 0)} %</b></div>`).join('')}</div></div>` : ''}</div>`;
   const draw = () => {
     const e = elf(elfMd), all = [...e.tw, ...e.fs];
@@ -713,10 +714,10 @@ function viewVergleich() {
   main.innerHTML = `<div class="stack">
   <div class="card"><div class="row2"><h3>Direktvergleich</h3><span><select class="sel" id="va">${opts(vsA)}</select> gegen <select class="sel" id="vb">${opts(vsB)}</select></span></div><div id="vsOut" style="margin-top:16px"></div></div>
   <div class="cols">
-    <div class="card"><div class="row2"><h3>Was wäre, wenn …</h3></div><p class="cap">… ein Spieler in keinem Team gewesen wäre? Seine Punkte werden bei allen Teams abgezogen, die ihn haben. Vereinfacht: Minuspunkte nach Achims Regeln werden nicht neu berechnet.</p>
+    <div class="card"><div class="row2"><h3>Was wäre, wenn …</h3></div><p class="cap">… ein Spieler in keinem Team gewesen wäre? Wähle einen Spieler und sieh, wie die Tabelle ohne seine Punkte aussähe. Grob gerechnet: Minuspunkte bleiben, wie sie sind.</p>
       <select class="sel" id="wif">${owned.map(p => `<option value="${esc(p.name + '|' + p.club)}"${p.name + '|' + p.club === wifName ? ' selected' : ''}>${esc(p.name)} (${esc(p.club)}) · ${p.pts} Pkt. · in ${p.own.length} Teams</option>`).join('')}</select>
       <div class="scroll" style="margin-top:12px"><table><thead><tr><th class="l">Pl.</th><th class="l">vorher</th><th class="l">Team</th><th>Punkte</th><th>Δ</th></tr></thead><tbody id="wifT"></tbody></table></div></div>
-    <div class="card"><h3>Familienwertung</h3><p class="cap">Ø Gesamtpunkte je Familie (Nachname des Managers), nur Familien mit mindestens 2 Teams · ${single} Einzelstarter nicht gewertet</p>
+    <div class="card"><h3>Familienwertung</h3><p class="cap">Durchschnittliche Gesamtpunkte pro Familie (gleicher Nachname). Gewertet werden Familien mit mindestens zwei Teams.</p>
       ${fams.map((x, i) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row2"><b>${i + 1}. Familie ${esc(x.f)}</b><span class="big">${de(x.avg, 1)}</span></div>
         <div style="height:10px;background:var(--soft);border-radius:5px;margin:6px 0"><div style="height:10px;width:${(x.avg / fmx * 100).toFixed(1)}%;background:var(--pitch);border-radius:5px"></div></div>
         <span class="small">${x.a.length} Teams · zusammen ${x.s} Pkt. · ${x.a.sort((p, q) => p.rk[L] - q.rk[L]).map(t => `${esc(t.manager)} (${t.rk[L]}.)`).join(', ')}</span></div>`).join('')}</div>
@@ -755,7 +756,7 @@ function viewRace() {
     <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" id="play">▶ Abspielen</button>
     <select class="sel" id="spd"><option value="0.5">langsam</option><option value="1" selected>normal</option><option value="2">schnell</option></select></span></div>
     <div class="row2" style="margin-top:12px"><span class="rbig" id="rmd">1.</span><input type="range" id="rs" min="0" max="${L}" step="0.01" value="0" aria-label="Spieltag"></div>
-    <p class="cap">Gesamtpunkte nach dem Spieltag${mine ? ' · orange: Mein Team' : ''}</p>
+    <p class="cap">Gesamtpunkte nach jedem Spieltag${mine ? ' · Orange: dein Team' : ''}</p>
     <div id="race" style="height:${T.length * RH}px">${T.map(t => `<div class="rb${isMine(t) ? ' mine' : ''}" data-no="${t.no}"><div class="bar"></div><span class="lab">${esc(nm(t))}</span><span class="val"></span></div>`).join('')}</div></div>`;
   const els = [...document.querySelectorAll('.rb')].map(el => ({el, t: byNo(el.dataset.no), bar: el.querySelector('.bar'), val: el.querySelector('.val'), y: null, w: null}));
   const rs = document.getElementById('rs'), rmd = document.getElementById('rmd'), btn = document.getElementById('play');
@@ -796,10 +797,10 @@ function viewGewinne() {
   const topf = sum(Object.values(G.gesamt)) + sum(Object.values(G.hin)) + sum(Object.values(G.rueck));
   const M = seasonMoney(T, G, N).filter(x => x.sum > 0).sort((a, b) => b.sum - a.sum || a.t.rk[L] - b.t.rk[L]);
   const hinDone = N >= 17, rueckDone = N >= 34;
-  main.innerHTML = `<div class="stack" style="max-width:1100px"><div><h2>Gewinne ${esc(S.saison)}</h2><p class="cap">Laut Achims Gewinnverteilung · Einsatz 25 € je Team, ${T.length} Teams = ${euro(T.length * 25)} · ausgeschüttet ${euro(topf)}</p></div>
+  main.innerHTML = `<div class="stack" style="max-width:1100px"><div><h2>Gewinne ${esc(S.saison)}</h2><p class="cap">${T.length} Teams × ${euro(EINSATZ)} Einsatz = ${euro(T.length * EINSATZ)} im Topf, davon ${euro(topf)} als Preisgeld</p></div>
   <div class="card"><h3>Gewinnverteilung</h3><div class="three">${col('Endtabelle', G.gesamt)}${col('Hinrunde (1.–17. Sp.)', G.hin)}${col('Rückrunde (18.–34. Sp.)', G.rueck)}</div></div>
   <div class="card"><h3>${fertig ? 'Wer hat wie viel gewonnen' : `Stand nach dem ${N}. Spieltag`}</h3>
-    <p class="cap">${fertig ? 'Endabrechnung der Saison' : `Wenn die Saison jetzt enden würde${hinDone ? ' · Hinrunde abgeschlossen' : ' · Hinrunde läuft noch'}${N >= 18 ? (rueckDone ? '' : ' · Rückrunde läuft') : ''}`} · Bilanz = Gewinn minus ${euro(EINSATZ)} Einsatz, alle anderen Teams liegen bei −${euro(EINSATZ)} · Punktgleiche teilen sich die Preise ihrer Plätze</p>
+    <p class="cap">${fertig ? 'So wurde das Preisgeld verteilt.' : 'So würde das Preisgeld verteilt, wenn die Saison jetzt enden würde.'} Bilanz: Gewinn abzüglich ${euro(EINSATZ)} Einsatz. Bei Punktgleichheit wird das Preisgeld geteilt.</p>
     <div class="scroll"><table><thead><tr><th class="l">Manager / Team</th><th>Platz</th><th>Endtabelle</th><th>Hinrunde</th><th>Rückrunde</th><th>Summe</th><th>Bilanz</th></tr></thead><tbody>
     ${M.map(x => `<tr${isMine(x.t) ? ' class="mine"' : ''}><td class="l tm"><b>${esc(nm(x.t))}</b><span>${esc(nm2(x.t))}</span></td><td>${x.t.rk[L]}.</td><td>${x.g ? euro(x.g) : ''}</td><td>${x.h ? euro(x.h) : ''}</td><td>${x.r ? euro(x.r) : ''}</td><td class="big gw">${euro(x.sum)}</td><td class="${x.sum > EINSATZ ? 'u' : 'd'}" style="font-weight:600">${x.sum > EINSATZ ? '+' : ''}${euro(x.sum - EINSATZ)}</td></tr>`).join('')}
     </tbody></table></div></div></div>`;
@@ -846,7 +847,7 @@ function drawReport(cv, r) {
 function viewBericht() {
   main.innerHTML = `<div class="card" style="max-width:760px"><div class="row2"><h3>Spieltagsbericht</h3>
     <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select class="sel" id="rmdS">${mdOpts(repMd)}</select><a class="btn" id="dl" download>Bild herunterladen</a></span></div>
-    <p class="cap">1080 × 1350 Pixel, passt in WhatsApp und Instagram</p><canvas id="rcv" style="max-width:560px"></canvas></div>`;
+    <p class="cap">Zum Teilen in der WhatsApp-Gruppe</p><canvas id="rcv" style="max-width:560px"></canvas></div>`;
   const cv = document.getElementById('rcv');
   const draw = () => { drawReport(cv, report(repMd));
     const a = document.getElementById('dl'); a.href = cv.toDataURL('image/png'); a.download = `Managerspiel_${repMd + 1}_Spieltag.png`; };
@@ -882,14 +883,14 @@ function viewStart() {
     </div></div>
   <p class="cap" style="margin:-8px 0 0">${above ? `${above.cum[m] - t.cum[m]} Pkt. hinter ${esc(nm(above))} (${above.rk[m]}.)` : 'Tabellenführer'}${below ? ` · ${t.cum[m] - below.cum[m]} Pkt. vor ${esc(nm(below))} (${below.rk[m]}.)` : ''}</p>
   <div class="cols">
-    <div class="card"><h3>Eingesetzt</h3><p class="cap">${played.length} Spieler mit Note oder Punkten</p>
+    <div class="card"><h3>Eingesetzt</h3><p class="cap">${played.length} Spieler haben gespielt</p>
       <table class="ms"><thead><tr><th class="l">Spieler</th><th>Note</th><th>Tore</th><th>Punkte</th></tr></thead><tbody>
       ${played.map(r => `<tr><td class="l">${pname(r.p, 22, esc(r.p.club))}</td><td>${r.note != null ? de(r.note) : '–'}</td><td>${r.tore || ''}</td><td class="big" style="${heat(r.pts)}">${sg(r.pts)}</td></tr>`).join('') || '<tr><td class="l e" colspan="4">Keiner</td></tr>'}
       ${t.minus[m] ? `<tr class="minus"><td class="l d">Minuspunkte</td><td></td><td></td><td class="big d">${t.minus[m]}</td></tr>` : ''}
       <tr class="sum"><td class="l"><b>Summe</b></td><td></td><td>${sum(played.map(r => r.tore)) || ''}</td><td class="big">${sg(t.pts[m])}</td></tr>
       </tbody></table></div>
     <div class="stack">
-      <div class="card"><h3>Nicht eingesetzt</h3><p class="cap">${idle.length} Spieler ohne Note</p>
+      <div class="card"><h3>Nicht eingesetzt</h3><p class="cap">${idle.length} Spieler ohne Einsatz</p>
         <ul class="plist">${idle.map(r => `<li><span>${pname(r.p, 18)}</span><span class="small">${esc(r.p.club)}</span></li>`).join('') || '<li class="e">Alle haben gespielt</li>'}</ul></div>
       ${topCard}
     </div>
@@ -913,9 +914,9 @@ function matchDetail(g, m) {
   const ours = m < N ? [g.team1, g.team2].map(tm => { const k = clubKey(tm);
     const list = P.filter(p => p.club === k && p.own.length).sort((x, y) => y.g[m][2] - x.g[m][2]);
     return `<div><h5 class="pn">${crest(tm, 18)}<span>${esc(tm.teamName)}</span></h5><ul class="plist">${list.map(p => `<li${mine && p.own.includes(mine) ? ' class="mine"' : ''} title="${esc(p.own.map(nm).join(', '))}"><span>${pname(p, 20, `in ${p.own.length} Team${p.own.length === 1 ? '' : 's'}`)}</span><span class="pv">${p.g[m][0] != null ? `<span class="small">Note ${de(p.g[m][0])}${p.g[m][1] ? ` · ${p.g[m][1]} Tor${p.g[m][1] > 1 ? 'e' : ''}` : ''}</span><b>${sg(p.g[m][2])}</b>` : '<span class="small e">ohne Note</span>'}</span></li>`).join('') || '<li class="e">Kein Spieler im Managerspiel</li>'}</ul></div>`; }).join('')
-    : '<p class="e">Für diesen Spieltag gibt es noch keine Managerspiel-Daten.</p>';
+    : '<p class="e">Die Managerspiel-Punkte für diesen Spieltag sind noch nicht ausgewertet.</p>';
   return `<div class="bmdh">Spieldetails · ${esc(g.team1.teamName)} – ${esc(g.team2.teamName)}</div>${info ? `<p class="small">📍 ${esc(info)}</p>` : ''}${goals ? `<h4>Torfolge</h4><ol class="gl">${goals}</ol>` : ''}
-    <h4>Spieler im Managerspiel</h4><p class="small">Punkte am ${m + 1}. Spieltag · „Teams“ = wie viele Manager ihn haben</p><div class="bmp">${ours}</div>`;
+    <h4>Spieler im Managerspiel</h4><p class="small">Punkte am ${m + 1}. Spieltag und in wie vielen Teams der Spieler steht</p><div class="bmp">${ours}</div>`;
 }
 // Kurze Vereinsnamen wie in der Kicker-App
 const SHORT = {Gladbach: 'M’gladbach', Pauli: 'St. Pauli', Holstein: 'Kiel', Werder: 'Bremen'};
@@ -949,7 +950,7 @@ function viewBL() {
   olGet(`getbltable/bl1/${year}`).then(tb => {
     const el = document.getElementById('blt'); if (!el) return;
     el.innerHTML = `<table><thead><tr><th class="l">Pl.</th><th class="l">Verein</th><th>Sp</th><th class="hm">S</th><th class="hm">U</th><th class="hm">N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>
-      ${tb.map((r, i) => `<tr class="${zone(i + 1, tb.length)}"><td class="l big zc">${i + 1}.</td><td class="l"><span class="pn">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table><div class="zleg">${ZONES.map(z => `<span><i class="${z[0]}"></i>${z[1]}</span>`).join('')}</div><p class="small">Übliche Verteilung; die Europapokal-Plätze können sich durch den DFB-Pokalsieger verschieben.</p>`;
+      ${tb.map((r, i) => `<tr class="${zone(i + 1, tb.length)}"><td class="l big zc">${i + 1}.</td><td class="l"><span class="pn">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table><div class="zleg">${ZONES.map(z => `<span><i class="${z[0]}"></i>${z[1]}</span>`).join('')}</div><p class="small">Je nach DFB-Pokalsieger können sich die Europapokal-Plätze verschieben.</p>`;
   }).catch(() => fail('blt'));
   const blm = document.getElementById('blm');
   const close = box => { box.querySelector('.bmd').hidden = true; box.setAttribute('aria-expanded', false); box.querySelector('.bmx').textContent = '▾ Details'; };
@@ -1011,17 +1012,17 @@ function viewGeschichte() {
   const cell = (v, r) => v == null ? '<td></td>' : `<td style="${r === 1 ? 'background:var(--acc);font-weight:700' : v < 0 ? 'color:var(--down)' : `background:rgba(18,122,69,${(Math.max(0, v) / vmax * 0.35).toFixed(2)})`}">${v}</td>`;
   main.innerHTML = `<div class="stack"><div><h2>Geschichte des Managerspiels</h2><p class="cap">${H.seasons.length} abgeschlossene Saisons seit ${esc(E.cols[0])} · ${E.people.length} Managerinnen und Manager</p></div>
   <div class="cols c2">
-    <div class="card"><h3>Meisterliste</h3><p class="cap">Platz 1 jeder Saison · ab ${esc(H.seasons.find(x => x.full)?.c || '')} mit Teamnamen aus Achims Auswertung, davor aus der ewigen Tabelle</p>
+    <div class="card"><h3>Meisterliste</h3><p class="cap">Alle Meister seit ${esc(E.cols[0])}, ab ${esc(H.seasons.find(x => x.full)?.c || '')} mit Teamnamen</p>
       <div class="scroll"><table><thead><tr><th class="l">Saison</th><th class="l">Meister</th><th>Punkte</th></tr></thead><tbody>
       <tr><td class="l"><b>${esc(cur.saison)}</b></td><td class="l e">läuft · vorn: ${esc(curOrd[0].manager)}</td><td class="e">${sum(curOrd[0].pts)}</td></tr>
       ${[...H.seasons].reverse().map(x => `<tr${x.champ.some(c => persons(c.who).includes(me)) ? ' class="mine"' : ''}><td class="l"><b>${esc(x.c)}</b></td><td class="l">${x.champ.map(c => `${esc(c.who)}${c.team ? ` <span class="small">${esc(c.team)}</span>` : ''}`).join(', ')}</td><td class="big">${x.champ[0]?.pts ?? ''}</td></tr>`).join('')}
       </tbody></table></div></div>
-    <div class="card"><h3>Die meisten Titel</h3><p class="cap">Meisterschaften, dahinter die Zahl der Podestplätze</p><div class="bars" style="--c3:110px">
+    <div class="card"><h3>Die meisten Titel</h3><p class="cap">Meistertitel und Podestplätze (Platz 1 bis 3)</p><div class="bars" style="--c3:110px">
       ${H.people.filter(p => p.titel).sort((a, b) => b.titel - a.titel || b.podest - a.podest).map(p => `<div class="r${p.name === me ? ' mine' : ''}"><span class="t">${esc(p.name)}</span><span style="display:flex;gap:3px">${'<i style="width:22px;background:var(--acc);border-radius:4px"></i>'.repeat(p.titel)}</span><b>${p.titel}× <span class="small">${p.podest} Podest</span></b></div>`).join('')}
     </div></div>
   </div>
   <div class="card"><h3>Ewige Tabelle</h3>
-    <p class="cap">Punkte je Saison wie in Achims ewiger Tabelle · gelb = Meister · Spielgemeinschaften zählen mit halber Punktzahl · Gewinne, Einsatz (25 € je Saison) und Bilanz ab ${esc(H.moneySeasons[0] || '')} für die Saisons mit Gewinnverteilung · laufende Saison noch nicht enthalten · Spaltenkopf anklicken zum Sortieren, nochmal klicken dreht die Reihenfolge um</p>
+    <p class="cap">Punkte aller Saisons. Gelb: Meistersaison. Spielgemeinschaften zählen je zur Hälfte. Gewinne, Einsatz und Bilanz ab ${esc(H.moneySeasons[0] || '')}. Tippe auf eine Spaltenüberschrift zum Sortieren.</p>
     <div class="ewwrap"><table id="ewt"></table></div></div></div>`;
   const val = (p, k) => k === 'name' ? p.name : k[0] === 's' ? p.pts[+k.slice(1)] : p[k];
   const cols = [['name', 'Manager', 'l s2'], ['jahre', 'Saisons'], ['total', 'Punkte'], ['avg', 'Ø'], ['titel', 'Titel'], ['podest', 'Podest'], ['best', 'Bester'], ['geld', 'Gewinne'], ['einsatz', 'Einsatz'], ['bilanz', 'Bilanz'],
