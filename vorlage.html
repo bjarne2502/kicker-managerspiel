@@ -13,7 +13,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Managerspiel">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--bg:#f4f6f3;--card:#fff;--ink:#14201a;--mut:#66756c;--line:#e2e8e3;--pitch:#0e5a36;--pitch2:#0b4a2c;--soft:#e8f2ec;--acc:#ffd23f;--mine:#fff4cc;--mineInk:#b07d00;--up:#127a45;--down:#c0262d;--b:#c27a00}
 *{box-sizing:border-box;min-width:0}
@@ -116,6 +117,18 @@ tr.mine td{background:var(--mine)}
 .btn{border:1px solid var(--pitch);background:var(--pitch);color:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:600;font-size:14px;text-decoration:none;display:inline-block}
 .btn.o{background:var(--card);color:var(--pitch)}
 svg text{font-family:Inter,sans-serif}
+.wxs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.wx{display:grid;gap:2px}.wx b{font-size:17px}.wx span{color:var(--mut);font-size:14px}.wx .num{font-size:30px}.wx .num.u{color:var(--up)}.wx .num.d{color:var(--down)}
+.rank5 li.mine{background:var(--mine)}
+.wxt td{vertical-align:middle}
+@media(max-width:600px){.wxs{gap:8px}.wx{padding:12px}.wx b{font-size:15px}.wx span{font-size:12px}.wx .num{font-size:24px}}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;width:min(520px,calc(100% - 24px));background:var(--ink);color:#fff;border-radius:14px;padding:12px 12px 12px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}.toast .tx{flex:1;font-size:14px;line-height:1.35}.toast .tx b{display:block;font-size:15px}
+.toast .tb{border:0;border-radius:999px;background:var(--acc);color:#1a1400;font-weight:700;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.toast .tc{border:0;background:transparent;color:#fff;opacity:.7;font-size:22px;line-height:1;cursor:pointer;padding:4px}
+.wxv{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}.wxv b{font-size:17px}.wxv .e{font-size:11px}
+.morebtn{margin-top:10px;width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px;font-size:14px;cursor:pointer}
+.rank5 li[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -133,6 +146,7 @@ svg text{font-family:Inter,sans-serif}
     <label>Mein Team <select id="mine"></select></label>
   </div>
 </header>
+<div class="toast" id="toast" hidden role="status"></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true"><div class="shp"><button class="shx" aria-label="Schließen">×</button><div id="sheetBody"></div></div></div>
 <div class="app">
@@ -351,9 +365,10 @@ body.sheetopen{overflow:hidden}
 #rcv{width:100%;max-width:420px;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
 </style>
 
+<script type="application/json" id="daten">__DATA__</script>
 <script>
 {
-const D = __DATA__;
+const D = JSON.parse(document.getElementById('daten').textContent);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sg = v => (v > 0 ? '+' : '') + v;
 const de = (v, d = 1) => v == null ? '–' : v.toLocaleString('de-DE', {minimumFractionDigits:d, maximumFractionDigits:d});
@@ -610,6 +625,7 @@ function viewTeam(no) {
   if (!t) return viewTabelle();
   const top = Math.max(...t.pts), bi = t.pts.indexOf(top);
   const md = Array.from({length: N}, (_, m) => m), W1 = 34, W2 = 150;
+  const neu = new Set(SEAS[si].wechselAb != null && L >= SEAS[si].wechselAb ? (t.wechsel || []).map(w => t.players[w.rein]) : []);
   main.innerHTML = `<div class="thead"><div><span class="small">${esc(S.saison)}${isMine(t) ? ' · <span style="color:var(--mineInk)">★ Dein Team</span>' : ''}</span><h2>${esc(nm(t))}</h2><span class="e">${esc(nm2(t))}</span></div>
     <div class="kpis">
       <div class="kpi"><small>Platz</small><span class="num">${t.rk[L]}.</span></div>
@@ -620,7 +636,7 @@ function viewTeam(no) {
     </div></div>
   <div class="card"><h3>Aufstellung</h3><p class="cap">Punkte pro Spieltag. Grau gestreift: Spieler hat nicht gespielt.</p>
   <div class="scroll"><table class="mx"><thead><tr><th class="l stk" style="left:0">Pos.</th><th class="l stk" style="left:${W1}px">Spieler</th><th class="l">Verein</th><th>Preis</th>${md.map(m => `<th style="text-align:center">${m + 1}</th>`).join('')}<th>Summe</th></tr></thead><tbody>
-  ${t.players.map(p => `<tr><td class="l stk small" style="left:0;width:${W1}px">${pos(p.pos)}</td><td class="l stk" style="left:${W1}px;min-width:${W2}px">${pname(p)}</td><td class="l small">${esc(p.club)}</td><td class="small">${de(p.price)}</td>
+  ${t.players.map(p => `<tr><td class="l stk small" style="left:0;width:${W1}px">${pos(p.pos)}</td><td class="l stk" style="left:${W1}px;min-width:${W2}px">${pname(p, 22, p.out ? 'abgegeben' : neu.has(p) ? `neu ab ${SEAS[si].wechselAb + 1}. Sp.` : '')}</td><td class="l small">${esc(p.club)}</td><td class="small">${de(p.price)}</td>
     ${md.map(m => p.on[m] || p.pts[m] ? `<td class="c" style="${heat(p.pts[m])}">${p.pts[m]}</td>` : `<td class="c off"></td>`).join('')}<td class="big">${sum(p.pts)}</td></tr>`).join('')}
   ${t.minus.some(v => v) ? `<tr class="minus"><td class="stk" style="left:0"></td><td class="l stk" style="left:${W1}px">Minuspunkte</td><td></td><td></td>${md.map(m => `<td class="c">${t.minus[m] || ''}</td>`).join('')}<td>${sum(t.minus)}</td></tr>` : ''}
   <tr class="sum"><td class="stk" style="left:0"></td><td class="l stk" style="left:${W1}px">Summe</td><td></td><td class="small">${de(sum(t.players.map(p => p.price)))}</td>${md.map(m => `<td class="c">${t.pts[m]}</td>`).join('')}<td class="big">${t.cum[L]}</td></tr>
@@ -857,7 +873,7 @@ function viewRace() {
 }
 
 /* ---------- Statistiken (seltener genutzte Auswertungen) ---------- */
-const STATS = [['gewinne', 'Gewinne', viewGewinne], ['vergleich', 'Direktvergleich', () => viewVergleich('vs')], ['rekorde', 'Rekorde', viewRekorde], ['elf', 'Elf des Spieltags', viewElf], ['race', 'Bar-Chart-Race', viewRace],
+const STATS = [['gewinne', 'Gewinne', viewGewinne], ['vergleich', 'Direktvergleich', () => viewVergleich('vs')], ['rekorde', 'Rekorde', viewRekorde], ['elf', 'Elf des Spieltags', viewElf], ['wechsel', 'Winterwechsel', viewWechsel], ['race', 'Bar-Chart-Race', viewRace],
   ['wasware', 'Was wäre, wenn', () => viewVergleich('wif')], ['familie', 'Familienwertung', () => viewVergleich('fam')]];
 let statTab = 'gewinne';
 function viewStatistik() {
@@ -865,6 +881,43 @@ function viewStatistik() {
   main.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; statTab = b.dataset.s; cleanup.forEach(f => f()); cleanup = []; viewStatistik(); });
   const outer = main; main = document.getElementById('statBody');
   try { (STATS.find(x => x[0] === statTab) || STATS[0])[2](); } finally { main = outer; }
+}
+
+/* ---------- Winterwechsel ---------- */
+function viewWechsel() {
+  const W = SEAS[si].wechselAb, has = T.some(t => t.wechsel?.length);
+  const head = `<div><h2>Winterwechsel ${esc(S.saison)}</h2>`;
+  if (!has || W == null || L < W) {
+    const B = N === SEAS[si].spieltag ? T.filter(t => t.budget != null).sort((a, b) => b.budget - a.budget || a.rk[L] - b.rk[L]) : [];
+    main.innerHTML = `<div class="stack" style="max-width:900px">${head}<p class="cap">${has && W != null ? `Die Neuzugänge spielen ab dem ${W + 1}. Spieltag. Wähle einen späteren Spieltag, um die Wechsel zu sehen.` : 'In der Winterpause darf jeder Manager Spieler austauschen. Die Wechsel erscheinen hier, sobald Achim sie eingetragen hat.'}</p></div>
+      ${B.length ? `<div class="card"><h3>Budget für die Winterpause</h3><p class="cap">So viel Geld hat jeder Manager nach dem ${N}. Spieltag für Wechsel zur Verfügung.</p>
+        <ol class="rank5">${B.map(t => `<li${isMine(t) ? ' class="mine"' : ''}><span class="e">${1 + B.filter(o => o.budget > t.budget).length}.</span><span class="w"><b>${esc(nm(t))}</b><span>${esc(nm2(t))}</span></span><b>${de(t.budget, 2)} Mio €</b></li>`).join('')}</ol></div>` : ''}</div>`;
+    return;
+  }
+  const pool = new Map(S.players.map(p => [p.name + '|' + p.club, p]));
+  const after = p => { const q = pool.get(p.name + '|' + p.club); return q ? sum(q.g.slice(W).map(g => g[2])) : sum(p.pts.slice(W)); };
+  const X = T.flatMap(t => (t.wechsel || []).map(w => { const i = t.players[w.rein], o = t.players[w.raus], a = sum(i.pts.slice(W)), b = after(o); return {t, i, o, a, b, d: a - b}; }));
+  const ohne = T.filter(t => t.wechsel && !t.wechsel.length).length;
+  const best = [...X].sort((x, y) => y.d - x.d || y.a - x.a);
+  const cnt = key => { const m = new Map(); X.forEach(x => { const p = x[key], k = p.name + '|' + p.club; if (!m.has(k)) m.set(k, {p, n: 0, pts: key === 'i' ? x.a : x.b}); m.get(k).n++; }); return [...m.values()].sort((a, b) => b.n - a.n || b.pts - a.pts).slice(0, 5); };
+  const li = (arr, lbl) => `<ol class="rank5">${arr.map((x, k) => `<li><span class="e">${k + 1}.</span><span class="w">${pname(x.p, 22, `${esc(x.p.club)} · ${de(x.p.price)} Mio · ${lbl} ${sg(x.pts)} Pkt.`)}</span><b>${x.n}×</b></li>`).join('')}</ol>`;
+  const team = T.filter(t => t.wechsel?.length).map(t => ({t, d: sum(X.filter(x => x.t === t).map(x => x.d))})).sort((a, b) => b.d - a.d);
+  const pill = v => `<b class="${v > 0 ? 'u' : v < 0 ? 'd' : 'e'}">${sg(v)}</b>`;
+  const tile = (lbl, x) => `<div class="card wx"><small class="e">${lbl}</small><b>${esc(nm(x.t))}</b><span>${esc(x.o.name)} → ${esc(x.i.name)}</span><span class="num ${x.d > 0 ? 'u' : x.d < 0 ? 'd' : ''}">${sg(x.d)}</span></div>`;
+  main.innerHTML = `<div class="stack" style="max-width:1100px">${head}<p class="cap">${X.length} Wechsel${ohne ? `, ${ohne} Manager ohne Wechsel` : ''}. Die Neuzugänge spielen ab dem ${W + 1}. Spieltag. Bilanz: Punkte des neuen Spielers minus der Punkte, die der abgegebene Spieler im selben Zeitraum geholt hat (${W + 1}.–${N}. Spieltag).</p></div>
+  <div class="wxs">${tile('Bester Wechsel', best[0])}${tile('Schlechtester Wechsel', best[best.length - 1])}</div>
+  <div class="cols">
+    <div class="card"><h3>Beliebteste Neuzugänge</h3>${li(cnt('i'), 'seitdem')}</div>
+    <div class="card"><h3>Am häufigsten abgegeben</h3>${li(cnt('o'), 'hätte seitdem')}</div>
+  </div>
+  <div class="card"><h3>Alle Wechsel</h3><p class="cap">Sortiert nach Bilanz. Daneben die Punkte des neuen und des abgegebenen Spielers.</p>
+    <ol class="rank5 more" id="wxAll">${best.map((x, k) => `<li${isMine(x.t) ? ' class="mine"' : ''}${k >= 10 ? ' hidden' : ''}><span class="e">${1 + best.filter(o => o.d > x.d).length}.</span><span class="w"><b>${esc(nm(x.t))}</b><span>${esc(x.o.name)} → <span class="pk" data-p="${esc(x.i.name)}" data-c="${esc(x.i.club)}" role="button" tabindex="0" style="display:inline;color:var(--ink)">${esc(x.i.name)}</span> (${esc(x.i.club)}, ${de(x.i.price)} Mio)</span></span><span class="wxv">${pill(x.d)}<span class="e">${sg(x.a)} statt ${sg(x.b)}</span></span></li>`).join('')}</ol>
+    ${best.length > 10 ? `<button class="morebtn" data-for="wxAll">Alle ${best.length} Wechsel zeigen</button>` : ''}</div>
+  <div class="card"><h3>Wer hat am besten gewechselt?</h3><p class="cap">Bilanz aller Wechsel eines Managers zusammen.</p>
+    <ol class="rank5" id="wxTeam">${team.map((x, k) => `<li${isMine(x.t) ? ' class="mine"' : ''}><span class="e">${1 + team.filter(o => o.d > x.d).length}.</span><span class="w"><b>${esc(nm(x.t))}</b><span>${X.filter(y => y.t === x.t).map(y => `${esc(y.o.name)} → ${esc(y.i.name)}`).join(', ')}</span></span>${pill(x.d)}</li>`.replace('<li', k >= 10 ? '<li hidden' : '<li')).join('')}</ol>
+    ${team.length > 10 ? `<button class="morebtn" data-for="wxTeam">Alle ${team.length} Manager zeigen</button>` : ''}</div>
+  </div>`;
+  main.querySelectorAll('.morebtn').forEach(btn => btn.onclick = () => { document.getElementById(btn.dataset.for).querySelectorAll('li[hidden]').forEach(li => li.hidden = false); btn.remove(); });
 }
 
 /* ---------- Gewinne ---------- */
@@ -1250,6 +1303,45 @@ addEventListener('hashchange', route);
 { const st = ss.get(), i = st ? SEAS.findIndex(x => x.saison === st.saison) : -1;
   if (i >= 0) loadSeason(i, st.latest ? null : st.md); else loadSeason(0); }
 chrome(); route();
+
+/* ---------- Hinweise: neuer Spieltag / neue Daten ---------- */
+const toast = document.getElementById('toast');
+function showToast(html, btn, act) {
+  toast.innerHTML = `<div class="tx">${html}</div>${btn ? `<button class="tb">${btn}</button>` : ''}<button class="tc" aria-label="Schließen">×</button>`;
+  toast.hidden = false;
+  toast.querySelector('.tc').onclick = () => { toast.hidden = true; act?.(false); };
+  if (btn) toast.querySelector('.tb').onclick = () => { toast.hidden = true; act?.(true); };
+}
+{ // Neuer Spieltag seit dem letzten Besuch?
+  const cur = SEAS[0], key = cur.saison + '|' + cur.spieltag, seen = ls.get('ms-gesehen');
+  const [sSaison, sMd] = (seen || '').split('|');
+  if (!seen) ls.set('ms-gesehen', key);
+  else if (sSaison !== cur.saison || +sMd < cur.spieltag) {
+    const TT = cur.teams, m = cur.spieltag - 1, tot = (x, k) => sum(x.pts.slice(0, k + 1));
+    const rank = (x, k) => 1 + TT.filter(o => tot(o, k) > tot(x, k)).length;
+    const me = myPerson(), t = me ? TT.find(x => persons(x.manager).includes(me)) : null;
+    const mx = Math.max(...TT.map(x => x.pts[m])), w = TT.filter(x => x.pts[m] === mx);
+    let txt = `<b>Der ${m + 1}. Spieltag ist da</b>`;
+    if (t) { const r = rank(t, m), d = sSaison === cur.saison && +sMd >= 1 ? rank(t, +sMd - 1) - r : 0;
+      txt += `Du holst ${sg(t.pts[m])} Punkte und bist jetzt ${r}.${d > 0 ? ` (▲ ${d})` : d < 0 ? ` (▼ ${-d})` : ''}`; }
+    else txt += `Tagessieger: ${esc(names(w))} mit ${mx} Punkten`;
+    showToast(txt, 'Ansehen', go => { ls.set('ms-gesehen', key); if (!go) return;
+      if (si !== 0 || N !== cur.spieltag) { loadSeason(0); chrome(); }
+      if (location.hash === '#start') route(); else location.hash = 'start'; });
+  }
+}
+// Offline lesbar und schneller beim nächsten Öffnen: Service Worker (sw.js)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data?.type === 'neu') showToast('<b>Neue Daten sind da</b>Achim hat die Auswertung aktualisiert.', 'Laden', go => go && location.reload());
+  });
+  let last = Date.now();
+  document.addEventListener('visibilitychange', () => {   // App aus dem Hintergrund geholt: nach neuen Daten schauen
+    if (document.visibilityState !== 'visible' || Date.now() - last < 5 * 60e3) return;
+    last = Date.now(); navigator.serviceWorker.controller?.postMessage({type: 'pruefen'});
+  });
+}
 }
 </script>
 </body>

@@ -37,8 +37,13 @@ if __name__ == "__main__":
         for t in season["teams"]:
             t["manager"] = NAMEN.get(t["manager"], t["manager"])
 
+    # Winterwechsel aus Achims Bemerkungen den Spielerzeilen zuordnen
+    from wechsel import annotate_season
+    for season in [current] + archive["seasons"]:
+        annotate_season(season)
+
     data = {"seasons": [current] + archive["seasons"], "ewige": archive["ewige"], "alias": {k: v for k, v in ALIAS.items() if k not in NAMEN}, "familie": FAMILIE, "wappen": wappen,
             "gewinne": json.loads((here / "daten" / "gewinne.json").read_text(encoding="utf-8")) if (here / "daten" / "gewinne.json").exists() else {}}
     tpl = (here / "vorlage.html").read_text(encoding="utf-8")
-    (here / "index.html").write_text(tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False)), encoding="utf-8")
+    (here / "index.html").write_text(tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")), encoding="utf-8")
     print(f"{current['saison']}: {current['spieltag']}. Spieltag, {len(current['teams'])} Teams · Archiv: {len(archive['seasons'])} Saisons -> index.html")

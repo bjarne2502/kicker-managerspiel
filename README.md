@@ -31,3 +31,5 @@ Das aktualisiert `daten/aktuell.json` und `index.html`. Beides committen und pus
 - `season.py` – liest Achims Excel, enthält `ALIAS` (Spitznamen → Name in der ewigen Tabelle)
 - `archiv.py` – baut `daten/archiv.json` aus Achims alten Saisonordnern (`pip install xlrd`), nur nach Saisonende nötig
 - `daten/` – ausgelesene Daten ohne E-Mail-Adressen
+- `wechsel.py` – ordnet die Winterwechsel aus Achims Bemerkungen („Wechsel zur Winterpause: … für …“) den Spielerzeilen zu
+- `sw.js` – sorgt dafür, dass die App sofort startet und ohne Netz die zuletzt geladene Fassung zeigt. Bei Änderungen an `sw.js` die Versionsnummer in `CACHE` hochzählen.
