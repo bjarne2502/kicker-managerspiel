@@ -903,9 +903,13 @@ function viewBL() {
       ${tb.map((r, i) => `<tr class="${zone(i + 1, tb.length)}"><td class="l big zc">${i + 1}.</td><td class="l"><span class="pn">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table><div class="zleg">${ZONES.map(z => `<span><i class="${z[0]}"></i>${z[1]}</span>`).join('')}</div><p class="small">Übliche Verteilung; die Europapokal-Plätze können sich durch den DFB-Pokalsieger verschieben.</p>`;
   }).catch(() => fail('blt'));
   const blm = document.getElementById('blm');
+  const close = box => { box.querySelector('.bmd').hidden = true; box.setAttribute('aria-expanded', false); box.querySelector('.bmx').textContent = '▾ Details'; };
   const toggle = box => { const det = box.querySelector('.bmd'), open = det.hidden;
+    if (open) { blm.querySelectorAll('.bm[aria-expanded="true"]').forEach(b => b !== box && close(b)); }
     if (open) det.innerHTML = matchDetail(games.find(g => g.matchID === +box.dataset.id), blMd - 1);
-    det.hidden = !open; box.setAttribute('aria-expanded', open); box.querySelector('.bmx').textContent = open ? '▴ Details schließen' : '▾ Details'; };
+    det.hidden = !open; box.setAttribute('aria-expanded', open); box.querySelector('.bmx').textContent = open ? '▴ Details schließen' : '▾ Details';
+    if (open) { const r = box.getBoundingClientRect(), top = document.querySelector('header').offsetHeight;
+      if (r.top < top) window.scrollBy({top: r.top - top - 8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); } };
   blm.addEventListener('click', e => { const b = e.target.closest('.bm'); if (b && !e.target.closest('.bmd')) toggle(b); });
   blm.addEventListener('keydown', e => { const b = e.target.closest('.bm'); if (b && e.key === 'Enter') toggle(b); });
   const go = md => { blMd = Math.max(1, Math.min(34, md)); document.getElementById('blmd').value = blMd;
