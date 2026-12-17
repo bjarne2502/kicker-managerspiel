@@ -1192,7 +1192,7 @@ const olEnd = g => { const rs = g.matchResults || []; return rs.find(r => r.resu
 const olDone = g => !!olEnd(g) && (g.matchIsFinished || Date.now() - new Date(g.matchDateTime) > 3 * 3600e3);
 // Bundesliga bis 2009/10: OpenLigaDB ist dort lückenhaft, daher eigene Dateien (daten/bl/<Jahr>.json, Quelle footballcsv, gemeinfrei)
 const BL_ALT_BIS = 2009;
-const blSrc = () => +S.saison.slice(0, 4) <= BL_ALT_BIS ? 'footballcsv (freie Daten)' : 'OpenLigaDB';
+const blSrc = () => +S.saison.slice(0, 4) <= BL_ALT_BIS ? 'footballcsv und football-data.co.uk (freie Daten)' : 'OpenLigaDB';
 const olGet = path => OL[path] ??= (() => {
   const m = path.match(/^get(matchdata|bltable)\/bl1\/(\d{4})(?:\/(\d+))?$/);
   if (m && +m[2] <= BL_ALT_BIS) {
@@ -1265,7 +1265,7 @@ function viewBL() {
   olGet(`getbltable/bl1/${year}`).then(tb => (tb.length && tb.some(r => r.matches) ? tb : tableFromMatches())).then(tb => {
     const el = document.getElementById('blt'); if (!el) return;
     el.innerHTML = `<table><thead><tr><th class="l">Pl.</th><th class="l">Verein</th><th>Sp</th><th class="hm">S</th><th class="hm">U</th><th class="hm">N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead><tbody>
-      ${tb.map((r, i) => `<tr class="${zone(i + 1, tb.length, +year)}"><td class="l big zc">${i + 1}.</td><td class="l"><span class="pn ck" data-club="${esc(clubKey(r))}" role="button" tabindex="0">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table><div class="zleg">${ZONES.filter(z => +year > BL_ALT_BIS || ['z-cl', 'z-ab'].includes(z[0]) || (z[0] === 'z-rel' && +year >= 2008)).map(z => `<span><i class="${z[0]}"></i>${z[1]}</span>`).join('')}</div>${+year > BL_ALT_BIS ? '<p class="small">Je nach DFB-Pokalsieger können sich die Europapokal-Plätze verschieben.</p>' : '<p class="small">Quelle für diese Saison: footballcsv (freie Daten), nur Endergebnisse.</p>'}`;
+      ${tb.map((r, i) => `<tr class="${zone(i + 1, tb.length, +year)}"><td class="l big zc">${i + 1}.</td><td class="l"><span class="pn ck" data-club="${esc(clubKey(r))}" role="button" tabindex="0">${crest(r, 22)}<span>${esc(blName(r))}</span></span></td><td>${r.matches}</td><td class="hm">${r.won}</td><td class="hm">${r.draw}</td><td class="hm">${r.lost}</td><td>${r.goals}:${r.opponentGoals}</td><td>${sg(r.goalDiff)}</td><td class="big">${r.points}</td></tr>`).join('')}</tbody></table><div class="zleg">${ZONES.filter(z => +year > BL_ALT_BIS || ['z-cl', 'z-ab'].includes(z[0]) || (z[0] === 'z-rel' && +year >= 2008)).map(z => `<span><i class="${z[0]}"></i>${z[1]}</span>`).join('')}</div>${+year > BL_ALT_BIS ? '<p class="small">Je nach DFB-Pokalsieger können sich die Europapokal-Plätze verschieben.</p>' : '<p class="small">Torschützen und Anstoßzeiten gibt es für diese Saison in den freien Daten nicht.</p>'}`;
   }).catch(() => fail('blt'));
   const blm = document.getElementById('blm');
   const close = box => { box.querySelector('.bmd').hidden = true; box.setAttribute('aria-expanded', false); box.querySelector('.bmx').textContent = '▾ Details'; };
