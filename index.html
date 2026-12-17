@@ -273,7 +273,7 @@ const persons = m => {
 };
 
 // Anzeige: Manager- oder Teamname zuerst
-let showMgr = ls.get('ms-namen') === 'manager';
+let showMgr = ls.get('ms-namen') !== 'team';   // Standard: Managernamen
 const nm = t => showMgr ? (t.manager || t.team) : t.team;
 const nm2 = t => showMgr ? t.team : t.manager;
 
