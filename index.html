@@ -450,8 +450,8 @@ function buildNav() {
   nav.innerHTML = `<div class="grp">Saison ${esc(S.saison)}</div>` + VIEWS.map(v => `<button role="tab" data-v="${v[0]}"><span class="t">${v[1]}</span></button>`).join('') +
     `<div class="grp">Echte Bundesliga</div><button role="tab" data-v="bundesliga"><span class="t">Ergebnisse &amp; Tabelle</span></button>` +
     `<div class="grp">Geschichte</div><button role="tab" data-v="geschichte"><span class="t">Meister &amp; ewige Tabelle</span></button>` +
-    `<div class="grp">Teams ${esc(S.saison)}</div>` + [...T].sort((a, b) => a.no - b.no).map(t =>
-    `<button role="tab" data-v="team-${t.no}" title="${esc(nm(t))} · ${esc(nm2(t))}"><span class="n">${t.no}</span><span class="t">${esc(nm(t))}${isMine(t) ? ' <span class="me">★</span>' : ''}</span><span class="rk">${t.rk[L]}.</span></button>`).join('');
+    `<div class="grp">Teams nach Tabelle</div>` + order.map(t =>
+    `<button role="tab" data-v="team-${t.no}" title="${esc(nm(t))} · ${esc(nm2(t))}"><span class="n">${t.rk[L]}.</span><span class="t">${esc(nm(t))}${isMine(t) ? ' <span class="me">★</span>' : ''}</span><span class="rk">${t.cum[L]}</span></button>`).join('');
 }
 nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { location.hash = b.dataset.v; menu(false); } });
 // Handy: Steuerung und Navigation in einem ausklappbaren Menü
