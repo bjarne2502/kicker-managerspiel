@@ -1011,7 +1011,7 @@ function drawElf(cv, m) {
   x.fillStyle = '#f4f6f3'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < W; i += 140) { x.fillStyle = '#0e5a36'; x.fillRect(i, 0, 70, 250); x.fillStyle = '#0b4a2c'; x.fillRect(i + 70, 0, 70, 250); }
   x.fillStyle = '#fff'; x.font = I(500, 34); x.fillText(`Managerspiel ${S.saison}`, 60, 90);
-  x.font = F(800, 100); x.fillText(`Elf des ${m + 1}. Spieltags`, 60, 205);
+  x.font = F(800, 100); x.fillText(`Elf des ${m + 1}. Spieltags`, 60, 205); drawLogo(x, W);
   x.fillStyle = '#5b6b62'; x.font = I(500, 24); x.fillText(`Die Besten aus den ${P.length} Spielern, die in unseren Teams stehen`, 60, 288);
   // Spielfeld
   x.save(); x.beginPath(); x.roundRect(40, yP, W - 80, pH, 22); x.clip();
@@ -1038,8 +1038,13 @@ function drawElf(cv, m) {
     x.textAlign = 'right'; x.font = F(700, 34); x.fillText(`${c.n} Spieler`, W - 84, y + 36); x.textAlign = 'left'; });
 }
 
+const APPICON = new Image(); APPICON.src = 'icon-192.png';
+APPICON.onload = () => { if (location.hash === '#bericht') route(); };
+function drawLogo(x, W) { if (!APPICON.complete || !APPICON.naturalWidth) return;
+  x.save(); x.beginPath(); x.roundRect(W - 60 - 150, 50, 150, 150, 30); x.clip(); x.drawImage(APPICON, W - 60 - 150, 50, 150, 150); x.restore(); }
 function drawReport(cv, r) {
-  const W = 1080, n = r.ord.length, RH = 50, x0 = cv.getContext('2d');
+  const W = 1080, n = r.ord.length, RH = 66;
+  const showB = r.m < 17 && r.m === SEAS[si].spieltag - 1 && r.ord.some(t => t.budget != null);   // Budget nur in der Hinrunde und nur für den aktuellen Stand
   const F = (w, s) => `${w} ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`, I = (w, s) => `${w} ${s}px Inter, Arial, sans-serif`;
   const win = r.w.w, wl = win.length;
   const winH = wl <= 1 ? 170 : 110 + Math.min(wl, 4) * 58;           // Siegerkasten wächst mit der Zahl der Sieger
@@ -1052,7 +1057,7 @@ function drawReport(cv, r) {
   x.fillStyle = '#f4f6f3'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < W; i += 140) { x.fillStyle = '#0e5a36'; x.fillRect(i, 0, 70, 250); x.fillStyle = '#0b4a2c'; x.fillRect(i + 70, 0, 70, 250); }
   x.fillStyle = '#fff'; x.font = I(500, 34); x.fillText(`Managerspiel ${S.saison}`, 60, 90);
-  x.font = F(800, 110); x.fillText(`${r.m + 1}. Spieltag`, 60, 205);
+  x.font = F(800, 110); x.fillText(`${r.m + 1}. Spieltag`, 60, 205); drawLogo(x, W);
   // Spieltagssieger: bei mehreren jeder Name in eigener Zeile
   x.fillStyle = '#ffd23f'; x.beginPath(); x.roundRect(60, yWin, W - 120, winH, 18); x.fill();
   x.fillStyle = '#1a1400'; x.font = I(600, 28); x.fillText(wl > 1 ? `Spieltagssieger (${wl} punktgleich)` : 'Spieltagssieger', 96, yWin + (wl > 1 ? 50 : 62));
@@ -1066,19 +1071,24 @@ function drawReport(cv, r) {
   facts.forEach(([lbl, val, col]) => { x.font = I(500, 26); x.fillStyle = '#66756c'; x.fillText(lbl, 60, y); x.fillStyle = col; x.font = I(700, 28); x.fillText(fit(val, W - 420), 360, y); y += 54; });
   // Tabelle mit allen Plätzen
   x.fillStyle = '#14201a'; x.font = F(700, 48); x.fillText('Tabelle', 60, yTab);
-  x.font = I(600, 22); x.fillStyle = '#66756c'; x.textAlign = 'right'; x.fillText('Spieltag', W - 230, yTab); x.fillText('Gesamt', W - 80, yTab); x.textAlign = 'left';
+  const cS = showB ? W - 330 : W - 230, cG = showB ? W - 200 : W - 80;
+  x.font = I(600, 22); x.fillStyle = '#66756c'; x.textAlign = 'right'; x.fillText('Spieltag', cS, yTab); x.fillText('Gesamt', cG, yTab); if (showB) x.fillText('Budget', W - 80, yTab); x.textAlign = 'left';
   const won = new Set(win);
-  r.ord.forEach((t, i) => { const yy = yTab + 60 + i * RH, base = yy + 34, d = r.m ? t.rk[r.m - 1] - t.rk[r.m] : 0;
+  r.ord.forEach((t, i) => { const yy = yTab + 60 + i * RH, base = yy + 42, d = r.m ? t.rk[r.m - 1] - t.rk[r.m] : 0;
     x.fillStyle = won.has(t) ? '#fff1b8' : i % 2 ? '#eef2ee' : '#fff'; x.fillRect(60, yy, W - 120, RH);
     x.fillStyle = '#14201a'; x.font = F(700, 34); x.textAlign = 'right'; x.fillText(t.rk[r.m] + '.', 130, base); x.textAlign = 'left';
     x.font = I(600, 20); x.fillStyle = d > 0 ? '#127a45' : d < 0 ? '#c0262d' : '#9aa59e'; x.fillText(d > 0 ? '▲' + d : d < 0 ? '▼' + -d : '–', 150, base - 3);
-    x.fillStyle = '#14201a'; x.font = I(500, 27); x.fillText(fit(nm(t), W - 560), 220, base - 2);
-    x.textAlign = 'right'; x.font = I(500, 24); x.fillStyle = t.pts[r.m] < 0 ? '#c0262d' : '#3c4a42'; x.fillText(sg(t.pts[r.m]), W - 230, base - 2);
-    x.fillStyle = '#14201a'; x.font = F(700, 36); x.fillText(t.cum[r.m], W - 80, base); x.textAlign = 'left'; });
+    const nmW = (showB ? cS - 90 : cS - 80) - 220;
+    x.fillStyle = '#14201a'; x.font = I(600, 26); x.fillText(fit(nm(t), nmW), 220, yy + 30);
+    x.fillStyle = '#66756c'; x.font = I(400, 19); x.fillText(fit(nm2(t), nmW), 220, yy + 54);
+    x.textAlign = 'right'; x.font = I(500, 24); x.fillStyle = t.pts[r.m] < 0 ? '#c0262d' : '#3c4a42'; x.fillText(sg(t.pts[r.m]), cS, base - 2);
+    x.fillStyle = '#14201a'; x.font = F(700, 36); x.fillText(t.cum[r.m], cG, base);
+    if (showB) { x.fillStyle = '#66756c'; x.font = I(500, 22); x.fillText(t.budget != null ? de(t.budget, 2) : '', W - 80, base - 2); }
+    x.textAlign = 'left'; });
 }
 function viewBericht() {
   main.innerHTML = `<div class="card" style="max-width:760px"><h3>Spieltagsbericht für WhatsApp</h3>
-    <p class="cap">Das Bild zeigt Spieltagssieger, Glückspilz, Pechvogel, Spieler des Spieltags und die komplette Tabelle.</p>
+    <p class="cap">Das Bild zeigt Spieltagssieger, Glückspilz, Pechvogel, Spieler des Spieltags und die komplette Tabelle mit Teamnamen${repMd < 17 && repMd === SEAS[si].spieltag - 1 ? ' und Restbudget' : ''}.</p>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
       <button class="btn wab" id="shr">${SHARE_ICON}<span>Bild teilen</span></button></div>
     <canvas id="rcv" style="max-width:560px;width:100%;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.08)"></canvas></div>`;
