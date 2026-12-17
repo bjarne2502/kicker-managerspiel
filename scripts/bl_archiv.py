@@ -19,8 +19,15 @@ LAST = int(sys.argv[1]) if len(sys.argv) > 1 else datetime.date.today().year - (
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "kicker-managerspiel-archiv"})
-    return urllib.request.urlopen(req, timeout=90).read()
+    import time
+    for i in range(4):   # Quellen sind gelegentlich kurz nicht erreichbar: bis zu viermal versuchen
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "kicker-managerspiel-archiv"})
+            return urllib.request.urlopen(req, timeout=90).read()
+        except Exception:
+            if i == 3:
+                raise
+            time.sleep(10 * (i + 1))
 
 
 def num(v):
@@ -59,6 +66,28 @@ def venue(g):
     if g.get("numberOfViewers"):
         out["numberOfViewers"] = g["numberOfViewers"]
     return out
+
+
+def seq_ok(goals, ft):
+    """Torfolge lückenlos (jedes Tor +1 für eine Seite) und Ende = Endstand."""
+    a = b = 0
+    for x in goals:
+        s1, s2 = x.get("scoreTeam1"), x.get("scoreTeam2")
+        if s1 is None or s2 is None or (s1 - a, s2 - b) not in ((1, 0), (0, 1)):
+            return False
+        a, b = s1, s2
+    return [a, b] == ft
+
+
+def ht_from_goals(goals):
+    """Halbzeitstand laut Torminuten, nur wenn eindeutig (kein Tor in Minute 45–50, das Nachspielzeit sein könnte)."""
+    if any(45 <= (x.get("matchMinute") or 0) <= 50 for x in goals) or any(x.get("matchMinute") is None for x in goals):
+        return None
+    sc = [0, 0]
+    for x in goals:
+        if x["matchMinute"] < 45:
+            sc = [x["scoreTeam1"], x["scoreTeam2"]]
+    return sc
 
 
 def goals_ok(goals, ft, ht):
@@ -146,7 +175,7 @@ for y in range(2000, LAST + 1):
             probs.append(f"{tag}: Endstand widersprüchlich {have}")
             votes = collections.Counter(have.values()).most_common()
             if len(votes) > 1 and votes[0][1] > votes[1][1]:
-                ft = list(votes[0][0])
+                ft = list(votes[0][0]); cnt["ftmaj"] += 1
             else:
                 continue   # kein sicherer Endstand: Spiel weglassen, steht im Bericht
         # Datum
@@ -174,8 +203,14 @@ for y in range(2000, LAST + 1):
         # Halbzeit
         h_ol = ol_ht(g) if g else None
         h_fd = [num(r.get("HTHG")), num(r.get("HTAG"))] if r and num(r.get("HTHG")) is not None else None
+        gl = (g.get("goals") or []) if g else []
         if h_ol and h_fd and h_ol != h_fd:
-            probs.append(f"{tag}: Halbzeit widersprüchlich OpenLigaDB {h_ol} / football-data {h_fd}"); ht = None
+            # Schiedsrichter Torfolge: passt sie eindeutig zu einer der beiden Angaben, gilt diese
+            gh = ht_from_goals(gl) if gl and seq_ok(gl, ft) else ([0, 0] if sum(ft) == 0 else None)
+            if gh in (h_ol, h_fd):
+                ht = gh; cnt["htfix"] += 1
+            else:
+                probs.append(f"{tag}: Halbzeit widersprüchlich OpenLigaDB {h_ol} / football-data {h_fd}"); ht = None
         else:
             ht = h_fd or h_ol
         cnt["ht"] += ht is not None
@@ -187,6 +222,9 @@ for y in range(2000, LAST + 1):
                 cnt["goals"] += 1
             else:
                 cnt["goalsbad"] += 1
+                why = "Torfolge passt nicht zum Endstand" if not seq_ok(g["goals"], ft) else "Torminuten passen nicht zum Halbzeitstand"
+                if cnt["goalsbad"] <= 3:
+                    probs.append(f"{tag}: Torschützen verworfen ({why}): " + ", ".join(f"{x.get('matchMinute')}' {x.get('scoreTeam1')}:{x.get('scoreTeam2')} {x.get('goalGetterName')}" for x in g["goals"]))
         elif sum(ft) == 0:
             cnt["goals"] += 1   # 0:0 braucht keine Torschützen
         team = lambda k, n: {"teamId": zlib.crc32(k.encode()) % 100000, "teamName": n, "shortName": k}
@@ -198,7 +236,7 @@ for y in range(2000, LAST + 1):
                     **venue(g)})
     (OUT / f"{y}.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     n = len(out)
-    report.append(f"| {y}/{(y + 1) % 100:02d} | {n} | {cnt['ft']} | {cnt['date']} | {cnt['time2']} doppelt, {cnt['time1']} einfach, {cnt['time0']} ohne | {cnt['ht']} | {cnt['goals']} ({cnt['goalsbad']} verworfen) | {len(probs)} |")
+    report.append(f"| {y}/{(y + 1) % 100:02d} | {n} | {cnt['ft']} | {cnt['date']} | {cnt['time2']} doppelt, {cnt['time1']} einfach, {cnt['time0']} ohne | {cnt['ht']} ({cnt['htfix']} per Torfolge entschieden) | {cnt['goals']} ({cnt['goalsbad']} verworfen) | {len(probs)} (davon {cnt['ftmaj']} Endstände per Mehrheit 2:1 entschieden) |")
     details += [f"- {y}/{(y + 1) % 100:02d}: {p}" for p in probs]
     print(report[-1])
 (OUT / "PRUEFUNG.md").write_text("\n".join(report + ["", "## Einzelne Probleme", ""] + (details or ["keine"])) + "\n", encoding="utf-8")
