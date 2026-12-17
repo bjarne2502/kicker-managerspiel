@@ -139,6 +139,10 @@ tr.champ td{background:#fff6d6}
 .pst td.tm{white-space:normal}.pst td.tm span{display:block}
 @media(max-width:600px){.kpis.pk6{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.facts li{flex-direction:column;gap:2px}.facts li b{text-align:left}}
 .btn.wab{display:inline-flex;align-items:center;gap:8px;background:#1f9d55;border-color:#1f9d55;color:#fff}.btn.wab:disabled{opacity:.7}
+.nxt{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg)}
+.nxh{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.nxt .bmp1 .tn{font-size:21px}.nxt .bmp1 .tn.me{font-weight:800}.nxt .sc{font-size:22px}
+.nxd{text-align:center;font-size:13px;color:var(--mut);margin-top:6px}
 </style>
 </head>
 <body>
@@ -1270,14 +1274,14 @@ function openClub(key) {
     const form = done.slice(-5).map(g => res(g).o);
     const bil = h => { const x = done.filter(g => res(g).home === h).map(res); return `${x.filter(r => r.o === 'S').length}-${x.filter(r => r.o === 'U').length}-${x.filter(r => r.o === 'N').length}`; };
     // Tabellenplatz nach jedem Spieltag aus allen Ergebnissen
-    const tab = {}, ranks = [];
+    const tab = {}, ranks = []; let lastOrder = [];
     for (let md = 1; md <= 34; md++) { let any = false;
       ms.filter(g => g.group.groupOrderID === md).forEach(g => { const r = fin(g); if (!g.matchIsFinished || !r) return; any = true;
         [[g.team1, r.pointsTeam1, r.pointsTeam2], [g.team2, r.pointsTeam2, r.pointsTeam1]].forEach(([t, a, b]) => { const e = tab[t.teamId] ??= {p: 0, d: 0, f: 0};
           e.p += a > b ? 3 : a === b ? 1 : 0; e.d += a - b; e.f += a; }); });
       if (!any) break;
       const v = Object.entries(tab).sort((x, y) => y[1].p - x[1].p || y[1].d - x[1].d || y[1].f - x[1].f);
-      ranks.push(v.findIndex(x => +x[0] === me.teamId) + 1); }
+      lastOrder = v.map(x => +x[0]); ranks.push(v.findIndex(x => +x[0] === me.teamId) + 1); }
     const W = 300, H = 100, n = ranks.length, xs = i => (n > 1 ? i / (n - 1) * W : W / 2), ys = r => (r - 1) / 17 * H;
     const yl = [1, 4, 9, 16, 18].map(r => `<span style="top:${(ys(r) / H * 100).toFixed(1)}%">${r}.</span>`).join('');
     const line = n ? `<div class="pch"><div class="pax rk">${yl}</div><div class="rlw"><svg viewBox="0 0 ${W} ${H}" class="rl" preserveAspectRatio="none">
@@ -1299,7 +1303,11 @@ function openClub(key) {
         <div class="kpi"><small>Form</small><span class="frm">${form.map(o => `<i class="f${o}">${o}</i>`).join('') || '–'}</span></div>
         <div class="kpi"><small>Heim S-U-N</small><span class="num">${bil(true)}</span></div>
         <div class="kpi"><small>Auswärts S-U-N</small><span class="num">${bil(false)}</span></div></div>
-      ${next ? `<p style="margin:12px 0 0"><b>Nächstes Spiel:</b> ${next.group.groupOrderID}. Spieltag, ${new Date(next.matchDateTime).toLocaleString('de-DE', {weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'})} ${next.team1.teamId === me.teamId ? 'gegen' : 'bei'} ${esc(blName(opp(next)))}</p>` : ''}
+      ${next ? (() => { const home = next.team1.teamId === me.teamId, o = opp(next), d = new Date(next.matchDateTime), orank = lastOrder.indexOf(o.teamId) + 1;
+        const side = (t, h) => `<span class="tn${h ? ' h' : ''}${t.teamId === me.teamId ? ' me' : ''}">${esc(blName(t))}</span>`;
+        return `<div class="nxt"><div class="nxh"><span>Nächstes Spiel</span><span>${next.group.groupOrderID}. Spieltag</span></div>
+          <div class="bmp1">${side(next.team1, true)}${crest(next.team1, 30)}<span class="sc open">${d.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'})}</span>${crest(next.team2, 30)}${side(next.team2, false)}</div>
+          <div class="nxd">${d.toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long'})} · ${home ? 'Heimspiel' : 'Auswärtsspiel'}${orank ? ` · ${esc(blName(o))} ist ${orank}.` : ''}</div></div>`; })() : ''}
       ${line ? `<h4>Tabellenplatz nach jedem Spieltag</h4>${line}` : ''}
       ${scorers.length ? `<h4>Torschützen</h4><ul class="plist">${scorers.map(([n, c]) => `<li><span>${esc(n)}</span><b>${c}</b></li>`).join('')}</ul>` : ''}
       <h4>Spielplan</h4><ul class="plist sp">${mine.map(g => { const r = res(g), home = g.team1.teamId === me.teamId;
