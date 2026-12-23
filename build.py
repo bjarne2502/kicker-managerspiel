@@ -28,7 +28,7 @@ if __name__ == "__main__":
     arch = here / "daten" / "archiv.json"
     archive = json.loads(arch.read_text(encoding="utf-8")) if arch.exists() else {"seasons": [], "ewige": {"cols": [], "people": []}}
 
-    # Eigene Wappen im Ordner wappen/: Dateiname ohne Endung = Vereinsschlüssel (siehe README)
+    # Eigene Wappen im Ordner wappen/: Dateiname ohne Endung = Vereinsschlüssel
     wappen = {f.stem: f.name for f in sorted((here / "wappen").glob("*")) if f.suffix.lower() in (".svg", ".png", ".webp", ".jpg", ".jpeg")}
     # Eigenes Logo für die geteilten Bilder: Datei bild-logo.png (oder .jpg/.webp) im Hauptordner, sonst App-Symbol
     bildlogo = next((f.name for f in sorted(here.glob("bild-logo.*")) if f.suffix.lower() in (".png", ".webp", ".jpg", ".jpeg")), None)

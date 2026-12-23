@@ -1,5 +1,5 @@
 # Holt Achims neue Spieltags-Excel aus dem Postfach und aktualisiert die Seite.
-# Zugangsdaten als Secrets: Settings → Secrets and variables → Actions (siehe README).
+# Zugangsdaten als Secrets: Settings → Secrets and variables → Actions.
 name: Seite aus E-Mail aktualisieren
 
 on:
